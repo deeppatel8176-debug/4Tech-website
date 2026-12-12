@@ -94,7 +94,7 @@ export function Navbar({ theme, onToggleTheme, onOpenQuote }: NavbarProps) {
             onClick={onToggleTheme}
             aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
             title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
-            className="inline-flex cursor-pointer items-center justify-center rounded-lg border-2 border-neutral-950 bg-white p-2 text-neutral-950 transition-colors hover:bg-neutral-100 dark:border-neutral-700 dark:bg-[#111520] dark:text-white dark:hover:border-[#1638FF]"
+            className="shadow-4tech shadow-4tech-hover inline-flex cursor-pointer items-center justify-center rounded-lg border-2 border-neutral-950 bg-white p-2 text-neutral-950 dark:border-neutral-700 dark:bg-[#111520] dark:text-white dark:hover:border-[#1638FF]"
           >
             {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
           </button>
@@ -115,7 +115,7 @@ export function Navbar({ theme, onToggleTheme, onOpenQuote }: NavbarProps) {
             type="button"
             onClick={onToggleTheme}
             aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            className="inline-flex items-center justify-center rounded-lg border-2 border-neutral-950 bg-white p-2 text-neutral-950 dark:border-neutral-700 dark:bg-[#111520] dark:text-white"
+            className="shadow-4tech shadow-4tech-hover inline-flex items-center justify-center rounded-lg border-2 border-neutral-950 bg-white p-2 text-neutral-950 dark:border-neutral-700 dark:bg-[#111520] dark:text-white"
           >
             {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
           </button>
