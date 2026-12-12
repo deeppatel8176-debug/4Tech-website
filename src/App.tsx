@@ -531,7 +531,14 @@ export function App() {
                       Direct Engineering Response
                     </div>
                     <div className="text-xs text-neutral-600 dark:text-neutral-400">
-                      No sales fluff—get a technical architecture breakdown within 24 hours.
+                      Replies from{' '}
+                      <a
+                        href="mailto:4techsupport.222@gmail.com"
+                        className="font-mono font-semibold text-[#1638FF] hover:underline dark:text-[#7C93FF]"
+                      >
+                        4techsupport.222@gmail.com
+                      </a>{' '}
+                      within 24 hours.
                     </div>
                   </div>
                 </div>

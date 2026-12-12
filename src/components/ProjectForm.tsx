@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
-import { CheckCircle2, Send } from 'lucide-react';
+import { CheckCircle2, Send, Loader2, AlertCircle } from 'lucide-react';
 import { CATEGORY_BLUEPRINTS } from '../data/blueprintData';
+
+const ENQUIRY_EMAIL = '4techsupport.222@gmail.com';
 
 interface ProjectFormProps {
   initialCategory?: string;
@@ -20,6 +22,8 @@ export function ProjectForm({
   const [company, setCompany] = useState('');
   const [category, setCategory] = useState(initialCategory || CATEGORY_BLUEPRINTS[0].name);
   const [brief, setBrief] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
   useEffect(() => {
@@ -28,13 +32,48 @@ export function ProjectForm({
     }
   }, [initialCategory]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
+    setSubmitting(true);
+    setError(null);
+
+    try {
+      const response = await fetch(`https://formsubmit.co/ajax/${ENQUIRY_EMAIL}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          name,
+          email,
+          company: company || 'Not specified',
+          category,
+          message: brief,
+          _subject: `New 4 TECH Enquiry: ${category} — ${name}`,
+          _replyto: email,
+          _template: 'table',
+          _captcha: 'false',
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to send enquiry');
+      }
+
+      setSubmitted(true);
+    } catch {
+      setError(
+        `Could not send automatically. Please email us directly at ${ENQUIRY_EMAIL}.`
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleReset = () => {
     setSubmitted(false);
+    setError(null);
     setName('');
     setEmail('');
     setCompany('');
@@ -52,12 +91,12 @@ export function ProjectForm({
           <CheckCircle2 className="h-8 w-8" />
         </div>
         <h3 className="font-display text-2xl font-bold text-neutral-950 dark:text-white">
-          Blueprint Request Received
+          Enquiry Sent to 4 TECH
         </h3>
         <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
-          Thanks <span className="font-semibold text-neutral-950 dark:text-white">{name}</span>! We&apos;ve logged your{' '}
-          <span className="font-mono font-semibold text-[#1638FF] dark:text-[#7C93FF]">{category}</span> brief and will reply to{' '}
-          <span className="font-semibold text-neutral-950 dark:text-white">{email}</span> within 24 hours with a tailored infrastructure &amp; timeline plan.
+          Thanks <span className="font-semibold text-neutral-950 dark:text-white">{name}</span>! Your{' '}
+          <span className="font-mono font-semibold text-[#1638FF] dark:text-[#7C93FF]">{category}</span> details have been sent to our team. We&apos;ll reply to{' '}
+          <span className="font-semibold text-neutral-950 dark:text-white">{email}</span> within 24 hours.
         </p>
         <button
           type="button"
@@ -146,12 +185,34 @@ export function ProjectForm({
         />
       </div>
 
+      {error && (
+        <div className="flex items-start gap-2 rounded-lg border-2 border-red-600 bg-red-50 px-3 py-2 text-xs text-red-700 dark:bg-red-950/40 dark:text-red-300">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>
+            {error}{' '}
+            <a href={`mailto:${ENQUIRY_EMAIL}`} className="font-bold underline">
+              Open Email App
+            </a>
+          </span>
+        </div>
+      )}
+
       <button
         type="submit"
-        className="shadow-4tech shadow-4tech-hover inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-neutral-950 bg-[#1638FF] px-6 py-3 font-mono text-xs font-bold uppercase tracking-wider text-white dark:border-white/80 sm:text-sm"
+        disabled={submitting}
+        className="shadow-4tech shadow-4tech-hover inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-neutral-950 bg-[#1638FF] px-6 py-3 font-mono text-xs font-bold uppercase tracking-wider text-white disabled:cursor-not-allowed disabled:opacity-70 dark:border-white/80 sm:text-sm"
       >
-        Request Architecture &amp; Quote
-        <Send className="h-4 w-4" />
+        {submitting ? (
+          <>
+            Sending Enquiry...
+            <Loader2 className="h-4 w-4 animate-spin" />
+          </>
+        ) : (
+          <>
+            Request Architecture &amp; Quote
+            <Send className="h-4 w-4" />
+          </>
+        )}
       </button>
     </form>
   );
