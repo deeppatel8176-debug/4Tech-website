@@ -1,0 +1,118 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-display: "Space Grotesk", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-cobalt-50: #eef2ff;
+  --color-cobalt-100: #dce4ff;
+  --color-cobalt-500: #294dff;
+  --color-cobalt-600: #1638ff;
+  --color-cobalt-700: #0f29cc;
+  --color-cobalt-900: #0a1875;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+/* Signature bottom-left hard shadow matching the 4 TECH logo */
+.shadow-4tech {
+  box-shadow: -4px 4px 0px #0a0a0a;
+}
+
+.shadow-4tech-lg {
+  box-shadow: -6px 6px 0px #0a0a0a;
+}
+
+.shadow-4tech-blue {
+  box-shadow: -5px 5px 0px #1638ff;
+}
+
+.shadow-4tech-hover {
+  transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.shadow-4tech-hover:hover {
+  transform: translate(2px, -2px);
+  box-shadow: -6px 6px 0px #0a0a0a;
+}
+
+.shadow-4tech-hover:active {
+  transform: translate(-2px, 2px);
+  box-shadow: -2px 2px 0px #0a0a0a;
+}
+
+/* Architectural blueprint grid */
+.bg-blueprint-grid {
+  background-image:
+    linear-gradient(to right, rgba(22, 56, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(22, 56, 255, 0.06) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.bg-blueprint-dots {
+  background-image: radial-gradient(rgba(10, 10, 10, 0.14) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+@keyframes logo-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.72) translateY(16px);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.05) translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes progress-fill {
+  0% {
+    width: 0%;
+  }
+  45% {
+    width: 58%;
+  }
+  85% {
+    width: 92%;
+  }
+  100% {
+    width: 100%;
+  }
+}
+
+@keyframes site-reveal {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-logo-pop {
+  animation: logo-pop 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-progress-fill {
+  animation: progress-fill 1.25s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.animate-site-reveal {
+  animation: site-reveal 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}

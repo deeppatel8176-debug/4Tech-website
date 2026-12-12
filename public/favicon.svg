@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <!-- Offset hard black shadow -->
+  <rect x="8" y="16" width="104" height="104" rx="22" fill="#000000" />
+  <!-- Electric cobalt blue badge -->
+  <rect x="16" y="8" width="104" height="104" rx="22" fill="#1638FF" />
+  <!-- Geometric 4-T mark -->
+  <!-- Left vertical bar of 4 -->
+  <rect x="34" y="38" width="10" height="20" fill="#FFFFFF" />
+  <!-- Horizontal bar of 4 -->
+  <rect x="34" y="62" width="16" height="10" fill="#FFFFFF" />
+  <!-- Main stem of 4 -->
+  <rect x="50" y="38" width="10" height="44" fill="#FFFFFF" />
+  <!-- Center dot -->
+  <rect x="64" y="62" width="10" height="10" fill="#FFFFFF" />
+  <!-- Top bar of T -->
+  <rect x="64" y="38" width="38" height="10" fill="#FFFFFF" />
+  <!-- Stem of T -->
+  <rect x="78" y="48" width="10" height="34" fill="#FFFFFF" />
+</svg>
