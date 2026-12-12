@@ -20,9 +20,9 @@ import { Navbar } from './components/Navbar';
 import { Logo } from './components/Logo';
 import { BlueprintExplorer } from './components/BlueprintExplorer';
 import { ProjectModal } from './components/ProjectModal';
+import { ProjectForm } from './components/ProjectForm';
 import { Preloader } from './components/Preloader';
 import {
-  CATEGORY_BLUEPRINTS,
   OWNERSHIP_PROTOCOLS,
   SHOWCASE_PROJECTS,
 } from './data/blueprintData';
@@ -91,13 +91,6 @@ export function App() {
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalCategory, setModalCategory] = useState<string | undefined>(undefined);
-  const [contactSent, setContactSent] = useState(false);
-  const [contactForm, setContactForm] = useState({
-    name: '',
-    email: '',
-    category: CATEGORY_BLUEPRINTS[0].name,
-    message: '',
-  });
 
   const handlePreloaderComplete = useCallback(() => {
     setLoading(false);
@@ -106,11 +99,6 @@ export function App() {
   const openQuote = (category?: string) => {
     setModalCategory(category);
     setModalOpen(true);
-  };
-
-  const handleContactSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setContactSent(true);
   };
 
   return (
@@ -530,106 +518,7 @@ export function App() {
 
           <div className="lg:col-span-7">
             <div className="shadow-4tech-lg rounded-2xl border-2 border-neutral-950 bg-white p-6 sm:p-8">
-              {contactSent ? (
-                <div className="py-10 text-center">
-                  <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl border-2 border-neutral-950 bg-[#1638FF] text-white shadow-4tech">
-                    <CheckCircle2 className="h-8 w-8" />
-                  </div>
-                  <h3 className="font-display text-2xl font-bold text-neutral-950">
-                    Inquiry Logged Successfully
-                  </h3>
-                  <p className="mx-auto mt-2 max-w-md text-sm text-neutral-600">
-                    Thank you, <span className="font-semibold text-neutral-950">{contactForm.name}</span>. Our engineering team will reach out to{' '}
-                    <span className="font-semibold text-neutral-950">{contactForm.email}</span> with your{' '}
-                    <span className="font-mono font-semibold text-[#1638FF]">{contactForm.category}</span> blueprint.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setContactSent(false);
-                      setContactForm({
-                        name: '',
-                        email: '',
-                        category: CATEGORY_BLUEPRINTS[0].name,
-                        message: '',
-                      });
-                    }}
-                    className="mt-6 cursor-pointer rounded-lg border-2 border-neutral-950 px-5 py-2 font-mono text-xs font-bold uppercase text-neutral-950 hover:bg-neutral-100"
-                  >
-                    Send Another Inquiry
-                  </button>
-                </div>
-              ) : (
-                <form onSubmit={handleContactSubmit} className="space-y-4">
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div>
-                      <label className="mb-1 block font-mono text-xs font-semibold uppercase text-neutral-800">
-                        Full Name *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={contactForm.name}
-                        onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
-                        placeholder="Your name"
-                        className="w-full rounded-lg border-2 border-neutral-950 px-3.5 py-2.5 text-sm focus:border-[#1638FF] focus:outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1 block font-mono text-xs font-semibold uppercase text-neutral-800">
-                        Email Address *
-                      </label>
-                      <input
-                        type="email"
-                        required
-                        value={contactForm.email}
-                        onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
-                        placeholder="you@company.com"
-                        className="w-full rounded-lg border-2 border-neutral-950 px-3.5 py-2.5 text-sm focus:border-[#1638FF] focus:outline-none"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block font-mono text-xs font-semibold uppercase text-neutral-800">
-                      Project Category *
-                    </label>
-                    <select
-                      value={contactForm.category}
-                      onChange={(e) => setContactForm({ ...contactForm, category: e.target.value })}
-                      className="w-full rounded-lg border-2 border-neutral-950 bg-white px-3.5 py-2.5 text-sm font-medium focus:border-[#1638FF] focus:outline-none"
-                    >
-                      {CATEGORY_BLUEPRINTS.map((c) => (
-                        <option key={c.id} value={c.name}>
-                          {c.code} — {c.name} ({c.timeline})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block font-mono text-xs font-semibold uppercase text-neutral-800">
-                      Project Brief *
-                    </label>
-                    <textarea
-                      required
-                      rows={4}
-                      value={contactForm.message}
-                      onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
-                      placeholder="Tell us about your website, mobile app, portfolio, or SaaS project..."
-                      className="w-full rounded-lg border-2 border-neutral-950 px-3.5 py-2.5 text-sm focus:border-[#1638FF] focus:outline-none"
-                    />
-                  </div>
-
-                  <button
-                    type="submit"
-                    className="shadow-4tech shadow-4tech-hover inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-neutral-950 bg-[#1638FF] px-6 py-3.5 font-mono text-xs font-bold uppercase tracking-wider text-white sm:text-sm"
-                  >
-                    Submit Project Inquiry
-                    <ArrowUpRight className="h-4 w-4" />
-                  </button>
-                </form>
-              )}
+              <ProjectForm />
             </div>
           </div>
         </div>
