@@ -11,9 +11,9 @@ export function Logo({ showWordmark = true, size = 'md' }: LogoProps) {
   }[size];
 
   const textClass = {
-    sm: 'text-lg tracking-[0.18em]',
-    md: 'text-xl tracking-[0.2em]',
-    lg: 'text-2xl tracking-[0.22em]',
+    sm: 'text-base tracking-[0.14em] sm:text-lg sm:tracking-[0.18em]',
+    md: 'text-lg tracking-[0.16em] sm:text-xl sm:tracking-[0.2em]',
+    lg: 'text-xl tracking-[0.18em] sm:text-2xl sm:tracking-[0.22em]',
   }[size];
 
   return (
@@ -39,7 +39,7 @@ export function Logo({ showWordmark = true, size = 'md' }: LogoProps) {
           <span className={`font-display font-bold text-neutral-950 dark:text-white ${textClass}`}>
             4 TECH
           </span>
-          <span className="font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-[#1638FF] dark:text-[#7C93FF]">
+          <span className="font-mono text-[9px] font-medium uppercase tracking-[0.14em] text-[#1638FF] dark:text-[#7C93FF] sm:text-[10px] sm:tracking-[0.2em]">
             SOFTWARE STUDIO
           </span>
         </div>

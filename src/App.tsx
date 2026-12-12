@@ -123,7 +123,7 @@ export function App() {
       {loading && <Preloader onComplete={handlePreloaderComplete} />}
       <div
         id="top"
-        className={`min-h-screen bg-white text-neutral-950 transition-colors duration-200 dark:bg-[#090B10] dark:text-neutral-100 ${
+        className={`min-h-screen overflow-x-clip bg-white text-neutral-950 transition-colors duration-200 dark:bg-[#090B10] dark:text-neutral-100 ${
           !loading ? 'animate-site-reveal' : ''
         }`}
       >
@@ -141,9 +141,9 @@ export function App() {
                 </span>
               </div>
 
-              <h1 className="font-display text-4xl font-bold leading-[1.06] tracking-tight text-neutral-950 dark:text-white sm:text-5xl lg:text-6xl">
+              <h1 className="font-display text-3xl font-bold leading-[1.08] tracking-tight text-neutral-950 dark:text-white sm:text-5xl lg:text-6xl">
                 We Build{' '}
-                <span className="inline-block bg-[#1638FF] px-2.5 py-0.5 text-white">
+                <span className="inline-block bg-[#1638FF] px-2 py-0.5 text-white sm:px-2.5">
                   Websites, Mobile Apps
                 </span>{' '}
                 &amp; SaaS You Own 100%.
@@ -214,7 +214,7 @@ export function App() {
                   <div className="font-mono text-xs font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
                     // CORE INFRASTRUCTURE STACK
                   </div>
-                  <div className="grid grid-cols-2 gap-2.5">
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     {[
                       { label: 'Frontend / Edge', val: 'React / Next.js / Vercel' },
                       { label: 'Mobile Apps', val: 'React Native / Flutter' },
