@@ -13,24 +13,24 @@ export function BlueprintExplorer({ onSelectCategoryForQuote }: BlueprintExplore
   const active = CATEGORY_BLUEPRINTS.find((c) => c.id === activeId) ?? CATEGORY_BLUEPRINTS[0];
 
   return (
-    <section id="blueprint" className="border-b-2 border-neutral-950 bg-[#F7F9FF] py-20 lg:py-24">
+    <section id="blueprint" className="border-b-2 border-neutral-950 bg-[#F7F9FF] py-20 dark:border-neutral-800 dark:bg-[#0D111A] lg:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
-        <div className="mb-12 flex flex-col justify-between gap-6 border-b-2 border-neutral-950 pb-8 lg:flex-row lg:items-end">
+        <div className="mb-12 flex flex-col justify-between gap-6 border-b-2 border-neutral-950 pb-8 dark:border-neutral-800 lg:flex-row lg:items-end">
           <div>
             <div className="mb-3 inline-flex items-center gap-2">
               <span className="bg-[#1638FF] px-2.5 py-1 font-mono text-xs font-bold text-white">
                 02
               </span>
-              <span className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-[#1638FF]">
+              <span className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-[#1638FF] dark:text-[#7C93FF]">
                 // DELIVERY BLUEPRINT &amp; SCOPE MATRIX
               </span>
             </div>
-            <h2 className="font-display text-3xl font-bold tracking-tight text-neutral-950 sm:text-4xl">
+            <h2 className="font-display text-3xl font-bold tracking-tight text-neutral-950 dark:text-white sm:text-4xl">
               Transparent Architecture. Predictable Timelines.
             </h2>
           </div>
-          <p className="max-w-xl text-sm leading-relaxed text-neutral-600 sm:text-base">
+          <p className="max-w-xl text-sm leading-relaxed text-neutral-600 dark:text-neutral-400 sm:text-base">
             Every engagement is classified into a proven infrastructure blueprint—so you know your exact cloud stack, account ownership, and day-by-day delivery milestones before we write a single line of code.
           </p>
         </div>
@@ -46,14 +46,14 @@ export function BlueprintExplorer({ onSelectCategoryForQuote }: BlueprintExplore
                 onClick={() => setActiveId(cat.id)}
                 className={`cursor-pointer rounded-xl border-2 p-3.5 text-left transition-all ${
                   isSelected
-                    ? 'shadow-4tech border-neutral-950 bg-[#1638FF] text-white'
-                    : 'border-neutral-950 bg-white text-neutral-900 hover:bg-neutral-50'
+                    ? 'shadow-4tech border-neutral-950 bg-[#1638FF] text-white dark:border-white/80'
+                    : 'border-neutral-950 bg-white text-neutral-900 hover:bg-neutral-50 dark:border-neutral-700 dark:bg-[#111520] dark:text-neutral-100 dark:hover:border-[#1638FF]'
                 }`}
               >
                 <div className="mb-1.5 flex items-center justify-between">
                   <span
                     className={`font-mono text-xs font-bold ${
-                      isSelected ? 'text-white/90' : 'text-[#1638FF]'
+                      isSelected ? 'text-white/90' : 'text-[#1638FF] dark:text-[#7C93FF]'
                     }`}
                   >
                     {cat.code}
@@ -62,7 +62,7 @@ export function BlueprintExplorer({ onSelectCategoryForQuote }: BlueprintExplore
                     className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
                       isSelected
                         ? 'bg-white/20 text-white'
-                        : 'bg-neutral-100 text-neutral-700'
+                        : 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300'
                     }`}
                   >
                     {cat.timeline}
@@ -77,28 +77,28 @@ export function BlueprintExplorer({ onSelectCategoryForQuote }: BlueprintExplore
         </div>
 
         {/* Active Blueprint Detail Card */}
-        <div className="shadow-4tech-lg overflow-hidden rounded-2xl border-2 border-neutral-950 bg-white">
+        <div className="shadow-4tech-lg overflow-hidden rounded-2xl border-2 border-neutral-950 bg-white dark:border-neutral-700 dark:bg-[#111520]">
           {/* Top Summary Bar */}
-          <div className="border-b-2 border-neutral-950 bg-white p-6 sm:p-8">
+          <div className="border-b-2 border-neutral-950 bg-white p-6 dark:border-neutral-800 dark:bg-[#111520] sm:p-8">
             <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-start">
               <div className="max-w-2xl">
                 <div className="mb-2 flex flex-wrap items-center gap-2.5">
                   <span className="bg-[#1638FF] px-2.5 py-1 font-mono text-xs font-bold text-white">
                     CATEGORY {active.code}
                   </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-md border border-neutral-950 bg-neutral-100 px-2.5 py-1 font-mono text-xs font-semibold text-neutral-900">
-                    <Clock className="h-3.5 w-3.5 text-[#1638FF]" />
+                  <span className="inline-flex items-center gap-1.5 rounded-md border border-neutral-950 bg-neutral-100 px-2.5 py-1 font-mono text-xs font-semibold text-neutral-900 dark:border-neutral-700 dark:bg-[#090B10] dark:text-neutral-200">
+                    <Clock className="h-3.5 w-3.5 text-[#1638FF] dark:text-[#7C93FF]" />
                     Timeline: {active.timeline}
                   </span>
                 </div>
-                <h3 className="font-display text-2xl font-bold text-neutral-950 sm:text-3xl">
+                <h3 className="font-display text-2xl font-bold text-neutral-950 dark:text-white sm:text-3xl">
                   {active.name}
                 </h3>
-                <p className="mt-2.5 text-sm leading-relaxed text-neutral-600 sm:text-base">
+                <p className="mt-2.5 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400 sm:text-base">
                   {active.summary}
                 </p>
-                <div className="mt-4 rounded-lg border-l-4 border-[#1638FF] bg-[#F5F7FF] px-4 py-2.5 text-xs text-neutral-700 sm:text-sm">
-                  <span className="font-mono font-bold uppercase text-[#1638FF]">Best For: </span>
+                <div className="mt-4 rounded-lg border-l-4 border-[#1638FF] bg-[#F5F7FF] px-4 py-2.5 text-xs text-neutral-700 dark:bg-[#090B10] dark:text-neutral-300 sm:text-sm">
+                  <span className="font-mono font-bold uppercase text-[#1638FF] dark:text-[#7C93FF]">Best For: </span>
                   {active.useCase}
                 </div>
               </div>
@@ -109,7 +109,7 @@ export function BlueprintExplorer({ onSelectCategoryForQuote }: BlueprintExplore
                   {active.stack.map((tech) => (
                     <span
                       key={tech}
-                      className="rounded-md border border-neutral-300 bg-neutral-50 px-2.5 py-1 font-mono text-xs font-medium text-neutral-800"
+                      className="rounded-md border border-neutral-300 bg-neutral-50 px-2.5 py-1 font-mono text-xs font-medium text-neutral-800 dark:border-neutral-700 dark:bg-[#090B10] dark:text-neutral-300"
                     >
                       {tech}
                     </span>
@@ -118,7 +118,7 @@ export function BlueprintExplorer({ onSelectCategoryForQuote }: BlueprintExplore
                 <button
                   type="button"
                   onClick={() => onSelectCategoryForQuote(active.name)}
-                  className="shadow-4tech shadow-4tech-hover inline-flex cursor-pointer items-center gap-2 rounded-lg border-2 border-neutral-950 bg-[#1638FF] px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-white"
+                  className="shadow-4tech shadow-4tech-hover inline-flex cursor-pointer items-center gap-2 rounded-lg border-2 border-neutral-950 bg-[#1638FF] px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-white dark:border-white/80"
                 >
                   Scope {active.shortName}
                   <ArrowRight className="h-4 w-4" />
@@ -127,14 +127,14 @@ export function BlueprintExplorer({ onSelectCategoryForQuote }: BlueprintExplore
             </div>
 
             {/* Sub-view Switcher */}
-            <div className="mt-7 flex flex-wrap gap-2 border-t border-neutral-200 pt-5">
+            <div className="mt-7 flex flex-wrap gap-2 border-t border-neutral-200 pt-5 dark:border-neutral-800">
               <button
                 type="button"
                 onClick={() => setActiveTab('infra')}
                 className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border-2 px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider transition-colors ${
                   activeTab === 'infra'
-                    ? 'border-neutral-950 bg-neutral-950 text-white'
-                    : 'border-neutral-300 bg-white text-neutral-700 hover:border-neutral-950'
+                    ? 'border-neutral-950 bg-neutral-950 text-white dark:border-[#1638FF] dark:bg-[#1638FF]'
+                    : 'border-neutral-300 bg-white text-neutral-700 hover:border-neutral-950 dark:border-neutral-700 dark:bg-[#090B10] dark:text-neutral-300 dark:hover:border-neutral-500'
                 }`}
               >
                 <Server className="h-3.5 w-3.5" />
@@ -145,8 +145,8 @@ export function BlueprintExplorer({ onSelectCategoryForQuote }: BlueprintExplore
                 onClick={() => setActiveTab('roadmap')}
                 className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border-2 px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider transition-colors ${
                   activeTab === 'roadmap'
-                    ? 'border-neutral-950 bg-neutral-950 text-white'
-                    : 'border-neutral-300 bg-white text-neutral-700 hover:border-neutral-950'
+                    ? 'border-neutral-950 bg-neutral-950 text-white dark:border-[#1638FF] dark:bg-[#1638FF]'
+                    : 'border-neutral-300 bg-white text-neutral-700 hover:border-neutral-950 dark:border-neutral-700 dark:bg-[#090B10] dark:text-neutral-300 dark:hover:border-neutral-500'
                 }`}
               >
                 <CalendarCheck className="h-3.5 w-3.5" />
@@ -156,31 +156,31 @@ export function BlueprintExplorer({ onSelectCategoryForQuote }: BlueprintExplore
           </div>
 
           {/* Data Table Content */}
-          <div className="overflow-x-auto bg-white">
+          <div className="overflow-x-auto bg-white dark:bg-[#111520]">
             {activeTab === 'infra' ? (
               <table className="w-full min-w-[640px] border-collapse text-left">
                 <thead>
-                  <tr className="border-b-2 border-neutral-950 bg-neutral-950 font-mono text-xs uppercase tracking-wider text-white">
+                  <tr className="border-b-2 border-neutral-950 bg-neutral-950 font-mono text-xs uppercase tracking-wider text-white dark:border-neutral-800 dark:bg-[#090B10]">
                     <th className="px-6 py-3.5">Service Layer</th>
                     <th className="px-6 py-3.5">Platform</th>
                     <th className="px-6 py-3.5">Configuration &amp; Purpose</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-neutral-200 text-sm">
+                <tbody className="divide-y divide-neutral-200 text-sm dark:divide-neutral-800">
                   {active.infrastructure.map((row) => (
-                    <tr key={row.layer} className="transition-colors hover:bg-[#F7F9FF]">
-                      <td className="px-6 py-4 font-display font-bold text-neutral-950">
+                    <tr key={row.layer} className="transition-colors hover:bg-[#F7F9FF] dark:hover:bg-[#161C2B]">
+                      <td className="px-6 py-4 font-display font-bold text-neutral-950 dark:text-white">
                         <div className="flex items-center gap-2">
-                          <Layers className="h-4 w-4 shrink-0 text-[#1638FF]" />
+                          <Layers className="h-4 w-4 shrink-0 text-[#1638FF] dark:text-[#7C93FF]" />
                           {row.layer}
                         </div>
                       </td>
                       <td className="px-6 py-4">
-                        <span className="inline-block rounded border border-[#1638FF]/30 bg-[#EEF2FF] px-2.5 py-1 font-mono text-xs font-semibold text-[#1638FF]">
+                        <span className="inline-block rounded border border-[#1638FF]/30 bg-[#EEF2FF] px-2.5 py-1 font-mono text-xs font-semibold text-[#1638FF] dark:border-[#4D6BFF]/40 dark:bg-[#1638FF]/20 dark:text-[#93A6FF]">
                           {row.platform}
                         </span>
                       </td>
-                      <td className="px-6 py-4 leading-relaxed text-neutral-700">
+                      <td className="px-6 py-4 leading-relaxed text-neutral-700 dark:text-neutral-300">
                         {row.purpose}
                       </td>
                     </tr>
@@ -190,22 +190,22 @@ export function BlueprintExplorer({ onSelectCategoryForQuote }: BlueprintExplore
             ) : (
               <table className="w-full min-w-[640px] border-collapse text-left">
                 <thead>
-                  <tr className="border-b-2 border-neutral-950 bg-neutral-950 font-mono text-xs uppercase tracking-wider text-white">
+                  <tr className="border-b-2 border-neutral-950 bg-neutral-950 font-mono text-xs uppercase tracking-wider text-white dark:border-neutral-800 dark:bg-[#090B10]">
                     <th className="px-6 py-3.5">Phase</th>
                     <th className="px-6 py-3.5">Milestone</th>
                     <th className="px-6 py-3.5">Action Items &amp; Deliverables</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-neutral-200 text-sm">
+                <tbody className="divide-y divide-neutral-200 text-sm dark:divide-neutral-800">
                   {active.roadmap.map((step) => (
-                    <tr key={step.phase} className="transition-colors hover:bg-[#F7F9FF]">
-                      <td className="px-6 py-4 font-mono text-xs font-bold uppercase text-[#1638FF]">
+                    <tr key={step.phase} className="transition-colors hover:bg-[#F7F9FF] dark:hover:bg-[#161C2B]">
+                      <td className="px-6 py-4 font-mono text-xs font-bold uppercase text-[#1638FF] dark:text-[#7C93FF]">
                         {step.phase}
                       </td>
-                      <td className="px-6 py-4 font-display font-bold text-neutral-950">
+                      <td className="px-6 py-4 font-display font-bold text-neutral-950 dark:text-white">
                         {step.milestone}
                       </td>
-                      <td className="px-6 py-4 leading-relaxed text-neutral-700">
+                      <td className="px-6 py-4 leading-relaxed text-neutral-700 dark:text-neutral-300">
                         {step.deliverables}
                       </td>
                     </tr>

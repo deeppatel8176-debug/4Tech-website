@@ -36,10 +36,10 @@ export function Logo({ showWordmark = true, size = 'md' }: LogoProps) {
       </svg>
       {showWordmark && (
         <div className="flex flex-col leading-none">
-          <span className={`font-display font-bold text-neutral-950 ${textClass}`}>
+          <span className={`font-display font-bold text-neutral-950 dark:text-white ${textClass}`}>
             4 TECH
           </span>
-          <span className="font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-[#1638FF]">
+          <span className="font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-[#1638FF] dark:text-[#7C93FF]">
             SOFTWARE STUDIO
           </span>
         </div>

@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans: "Inter", system-ui, -apple-system, sans-serif;
   --font-display: "Space Grotesk", system-ui, -apple-system, sans-serif;
@@ -29,8 +31,16 @@
   box-shadow: -4px 4px 0px #0a0a0a;
 }
 
+.dark .shadow-4tech {
+  box-shadow: -4px 4px 0px #1638ff;
+}
+
 .shadow-4tech-lg {
   box-shadow: -6px 6px 0px #0a0a0a;
+}
+
+.dark .shadow-4tech-lg {
+  box-shadow: -6px 6px 0px #1638ff;
 }
 
 .shadow-4tech-blue {
@@ -46,9 +56,17 @@
   box-shadow: -6px 6px 0px #0a0a0a;
 }
 
+.dark .shadow-4tech-hover:hover {
+  box-shadow: -6px 6px 0px #1638ff;
+}
+
 .shadow-4tech-hover:active {
   transform: translate(-2px, 2px);
   box-shadow: -2px 2px 0px #0a0a0a;
+}
+
+.dark .shadow-4tech-hover:active {
+  box-shadow: -2px 2px 0px #1638ff;
 }
 
 /* Architectural blueprint grid */
@@ -59,8 +77,20 @@
   background-size: 32px 32px;
 }
 
+.dark .bg-blueprint-grid {
+  background-image:
+    linear-gradient(to right, rgba(41, 77, 255, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(41, 77, 255, 0.14) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
 .bg-blueprint-dots {
   background-image: radial-gradient(rgba(10, 10, 10, 0.14) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.dark .bg-blueprint-dots {
+  background-image: radial-gradient(rgba(124, 147, 255, 0.2) 1px, transparent 1px);
   background-size: 20px 20px;
 }
 
