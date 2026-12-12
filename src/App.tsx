@@ -675,13 +675,13 @@ export function App() {
           </div>
         </div>
       </footer>
+      </div>
 
       <ProjectModal
         isOpen={modalOpen}
         initialCategory={modalCategory}
         onClose={() => setModalOpen(false)}
       />
-      </div>
     </>
   );
 }
