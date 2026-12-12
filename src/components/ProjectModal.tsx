@@ -22,6 +22,14 @@ export function ProjectModal({ isOpen, initialCategory, onClose }: ProjectModalP
     }
   }, [initialCategory]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -40,12 +48,12 @@ export function ProjectModal({ isOpen, initialCategory, onClose }: ProjectModalP
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/70 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-neutral-950/70 p-4 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-title"
     >
-      <div className="shadow-4tech-lg relative w-full max-w-xl rounded-2xl border-2 border-neutral-950 bg-white p-6 sm:p-8">
+      <div className="shadow-4tech-lg relative w-full max-w-xl overflow-hidden rounded-2xl border-2 border-neutral-950 bg-white p-5 sm:p-6">
         <button
           type="button"
           onClick={handleResetAndClose}
@@ -78,8 +86,8 @@ export function ProjectModal({ isOpen, initialCategory, onClose }: ProjectModalP
           </div>
         ) : (
           <>
-            <div className="mb-6">
-              <div className="mb-2 inline-flex items-center gap-2">
+            <div className="mb-4">
+              <div className="mb-1.5 inline-flex items-center gap-2">
                 <span className="bg-[#1638FF] px-2 py-0.5 font-mono text-[11px] font-bold text-white">
                   4 TECH
                 </span>
@@ -87,15 +95,15 @@ export function ProjectModal({ isOpen, initialCategory, onClose }: ProjectModalP
                   // PROJECT SCOPING
                 </span>
               </div>
-              <h3 id="modal-title" className="font-display text-2xl font-bold text-neutral-950">
+              <h3 id="modal-title" className="font-display text-xl font-bold text-neutral-950 sm:text-2xl">
                 Start Your Build
               </h3>
-              <p className="mt-1 text-sm text-neutral-600">
+              <p className="mt-0.5 text-xs text-neutral-600 sm:text-sm">
                 Tell us what you&apos;re building. Every project starts with 100% client-owned infrastructure from Day 1.
               </p>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-3">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block font-mono text-xs font-semibold uppercase text-neutral-800">
@@ -162,11 +170,11 @@ export function ProjectModal({ isOpen, initialCategory, onClose }: ProjectModalP
                 </label>
                 <textarea
                   required
-                  rows={3}
+                  rows={2}
                   value={details}
                   onChange={(e) => setDetails(e.target.value)}
                   placeholder="Describe your website, mobile app, or SaaS idea, target launch date, and key integrations..."
-                  className="w-full rounded-lg border-2 border-neutral-950 bg-white px-3.5 py-2.5 text-sm focus:border-[#1638FF] focus:outline-none"
+                  className="w-full resize-none overflow-hidden rounded-lg border-2 border-neutral-950 bg-white px-3.5 py-2 text-sm focus:border-[#1638FF] focus:outline-none"
                 />
               </div>
 
