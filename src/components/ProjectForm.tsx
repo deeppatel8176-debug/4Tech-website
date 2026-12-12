@@ -164,7 +164,7 @@ export function ProjectForm({
           >
             {CATEGORY_BLUEPRINTS.map((c) => (
               <option key={c.id} value={c.name}>
-                {c.code} — {c.name} ({c.timeline})
+                {c.name} ({c.timeline})
               </option>
             ))}
           </select>
