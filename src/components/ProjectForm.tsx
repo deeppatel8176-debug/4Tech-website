@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { CheckCircle2, Send, Loader2, AlertCircle } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { CheckCircle2, Send, Loader2, AlertCircle, ChevronDown, Check } from 'lucide-react';
 import { CATEGORY_BLUEPRINTS } from '../data/blueprintData';
 
 const ENQUIRY_EMAIL = '4techsupport.222@gmail.com';
@@ -21,16 +21,38 @@ export function ProjectForm({
   const [email, setEmail] = useState('');
   const [company, setCompany] = useState('');
   const [category, setCategory] = useState(initialCategory || CATEGORY_BLUEPRINTS[0].name);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
   const [brief, setBrief] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (initialCategory) {
       setCategory(initialCategory);
     }
   }, [initialCategory]);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setDropdownOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDropdownOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
+
+  const selectedBlueprint =
+    CATEGORY_BLUEPRINTS.find((c) => c.name === category) ?? CATEGORY_BLUEPRINTS[0];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -153,21 +175,67 @@ export function ProjectForm({
             className={inputClass}
           />
         </div>
-        <div>
+        <div ref={dropdownRef} className="relative">
           <label className="mb-1 block font-mono text-xs font-semibold uppercase text-neutral-800 dark:text-neutral-300">
             Project Category *
           </label>
-          <select
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            className={`${inputClass} font-medium`}
+          <button
+            type="button"
+            onClick={() => setDropdownOpen((prev) => !prev)}
+            aria-haspopup="listbox"
+            aria-expanded={dropdownOpen}
+            className={`${inputClass} flex cursor-pointer items-center justify-between gap-2 text-left font-medium`}
           >
-            {CATEGORY_BLUEPRINTS.map((c) => (
-              <option key={c.id} value={c.name}>
-                {c.name} ({c.timeline})
-              </option>
-            ))}
-          </select>
+            <span className="truncate">
+              {selectedBlueprint.shortName} ({selectedBlueprint.timeline})
+            </span>
+            <ChevronDown
+              className={`h-4 w-4 shrink-0 text-neutral-600 transition-transform dark:text-neutral-400 ${
+                dropdownOpen ? 'rotate-180' : ''
+              }`}
+            />
+          </button>
+
+          {dropdownOpen && (
+            <ul
+              role="listbox"
+              className="shadow-4tech absolute right-0 left-0 z-30 mt-1.5 max-h-52 w-full overflow-y-auto rounded-lg border-2 border-neutral-950 bg-white py-1 dark:border-neutral-700 dark:bg-[#090B10]"
+            >
+              {CATEGORY_BLUEPRINTS.map((c) => {
+                const isSelected = c.name === category;
+                return (
+                  <li key={c.id}>
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      onClick={() => {
+                        setCategory(c.name);
+                        setDropdownOpen(false);
+                      }}
+                      className={`flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-left text-xs transition-colors sm:text-sm ${
+                        isSelected
+                          ? 'bg-[#1638FF] font-semibold text-white'
+                          : 'text-neutral-900 hover:bg-[#EEF2FF] dark:text-neutral-200 dark:hover:bg-[#161C2B]'
+                      }`}
+                    >
+                      <span className="leading-snug">
+                        {c.name}{' '}
+                        <span
+                          className={`font-mono text-[11px] ${
+                            isSelected ? 'text-white/80' : 'text-neutral-500 dark:text-neutral-400'
+                          }`}
+                        >
+                          ({c.timeline})
+                        </span>
+                      </span>
+                      {isSelected && <Check className="h-3.5 w-3.5 shrink-0" />}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
       </div>
 

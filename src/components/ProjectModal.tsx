@@ -26,7 +26,7 @@ export function ProjectModal({ isOpen, initialCategory, onClose }: ProjectModalP
       aria-modal="true"
       aria-labelledby="modal-title"
     >
-      <div className="shadow-4tech-lg relative w-full max-w-xl overflow-hidden rounded-2xl border-2 border-neutral-950 bg-white p-5 dark:border-neutral-700 dark:bg-[#111520] sm:p-6">
+      <div className="shadow-4tech-lg relative w-full max-w-xl overflow-visible rounded-2xl border-2 border-neutral-950 bg-white p-5 dark:border-neutral-700 dark:bg-[#111520] sm:p-6">
         <button
           type="button"
           onClick={onClose}
