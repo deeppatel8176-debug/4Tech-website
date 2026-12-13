@@ -24,7 +24,7 @@ import { ProjectForm } from './components/ProjectForm';
 import { Preloader } from './components/Preloader';
 import {
   OWNERSHIP_PROTOCOLS,
-  SHOWCASE_PROJECTS,
+  // SHOWCASE_PROJECTS,
 } from './data/blueprintData';
 
 const SERVICE_CARDS = [
@@ -410,7 +410,7 @@ export function App() {
           </div>
         </section>
 
-        {/* 04 FEATURED BUILDS / PORTFOLIO */}
+        {/* 04 FEATURED BUILDS / PORTFOLIO (commented out for now)
         <section id="work" className="bg-blueprint-dots border-b-2 border-neutral-950 bg-[#F7F9FF] py-20 dark:border-neutral-800 dark:bg-[#0D111A] lg:py-24">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mb-12 flex flex-col justify-between gap-6 border-b-2 border-neutral-950 pb-8 dark:border-neutral-800 lg:flex-row lg:items-end">
@@ -492,6 +492,7 @@ export function App() {
             </div>
           </div>
         </section>
+        */}
 
         {/* 05 CONTACT / LEAD CAPTURE */}
         <section id="contact" className="bg-white py-20 dark:bg-[#090B10] lg:py-24">
@@ -580,9 +581,9 @@ export function App() {
               <a href="#ownership" className="hover:text-[#7C93FF]">
                 Ownership
               </a>
-              <a href="#work" className="hover:text-[#7C93FF]">
+              {/* <a href="#work" className="hover:text-[#7C93FF]">
                 Work
-              </a>
+              </a> */}
               <a href="#contact" className="hover:text-[#7C93FF]">
                 Contact
               </a>

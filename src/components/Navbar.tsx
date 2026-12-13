@@ -12,7 +12,7 @@ const NAV_LINKS = [
   { id: 'services', label: 'Services', href: '#services' },
   { id: 'blueprint', label: 'Blueprint', href: '#blueprint' },
   { id: 'ownership', label: 'Ownership', href: '#ownership' },
-  { id: 'work', label: 'Work', href: '#work' },
+  // { id: 'work', label: 'Work', href: '#work' },
   { id: 'contact', label: 'Contact', href: '#contact' },
 ];
 
