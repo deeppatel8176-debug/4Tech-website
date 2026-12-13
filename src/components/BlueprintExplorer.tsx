@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Clock, Layers, CalendarCheck, ArrowRight, Server } from 'lucide-react';
+import { Clock, Layers, CalendarCheck, ArrowRight, Server, ChevronDown } from 'lucide-react';
 import { CATEGORY_BLUEPRINTS } from '../data/blueprintData';
 
 interface BlueprintExplorerProps {
@@ -9,6 +9,7 @@ interface BlueprintExplorerProps {
 export function BlueprintExplorer({ onSelectCategoryForQuote }: BlueprintExplorerProps) {
   const [activeId, setActiveId] = useState(CATEGORY_BLUEPRINTS[0].id);
   const [activeTab, setActiveTab] = useState<'infra' | 'roadmap'>('infra');
+  const [tableOpen, setTableOpen] = useState(false);
 
   const active = CATEGORY_BLUEPRINTS.find((c) => c.id === activeId) ?? CATEGORY_BLUEPRINTS[0];
 
@@ -127,36 +128,74 @@ export function BlueprintExplorer({ onSelectCategoryForQuote }: BlueprintExplore
             </div>
 
             {/* Sub-view Switcher */}
-            <div className="mt-7 flex flex-col gap-2 border-t border-neutral-200 pt-5 dark:border-neutral-800 sm:flex-row sm:flex-wrap">
+            <div className="mt-7 flex flex-col gap-2 border-t border-neutral-200 pt-5 dark:border-neutral-800 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (activeTab === 'infra') {
+                      setTableOpen((prev) => !prev);
+                    } else {
+                      setActiveTab('infra');
+                      setTableOpen(true);
+                    }
+                  }}
+                  className={`inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border-2 px-3.5 py-2.5 font-mono text-[11px] font-bold uppercase tracking-wider transition-colors sm:w-auto sm:px-4 sm:py-2 sm:text-xs ${
+                    activeTab === 'infra'
+                      ? 'border-neutral-950 bg-neutral-950 text-white dark:border-[#1638FF] dark:bg-[#1638FF]'
+                      : 'border-neutral-300 bg-white text-neutral-700 hover:border-neutral-950 dark:border-neutral-700 dark:bg-[#090B10] dark:text-neutral-300 dark:hover:border-neutral-500'
+                  }`}
+                >
+                  <Server className="h-3.5 w-3.5 shrink-0" />
+                  <span>Required Infrastructure &amp; Accounts</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (activeTab === 'roadmap') {
+                      setTableOpen((prev) => !prev);
+                    } else {
+                      setActiveTab('roadmap');
+                      setTableOpen(true);
+                    }
+                  }}
+                  className={`inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border-2 px-3.5 py-2.5 font-mono text-[11px] font-bold uppercase tracking-wider transition-colors sm:w-auto sm:px-4 sm:py-2 sm:text-xs ${
+                    activeTab === 'roadmap'
+                      ? 'border-neutral-950 bg-neutral-950 text-white dark:border-[#1638FF] dark:bg-[#1638FF]'
+                      : 'border-neutral-300 bg-white text-neutral-700 hover:border-neutral-950 dark:border-neutral-700 dark:bg-[#090B10] dark:text-neutral-300 dark:hover:border-neutral-500'
+                  }`}
+                >
+                  <CalendarCheck className="h-3.5 w-3.5 shrink-0" />
+                  <span>Execution &amp; Delivery Roadmap ({active.timeline})</span>
+                </button>
+              </div>
+
               <button
                 type="button"
-                onClick={() => setActiveTab('infra')}
-                className={`inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border-2 px-3.5 py-2.5 font-mono text-[11px] font-bold uppercase tracking-wider transition-colors sm:w-auto sm:px-4 sm:py-2 sm:text-xs ${
-                  activeTab === 'infra'
-                    ? 'border-neutral-950 bg-neutral-950 text-white dark:border-[#1638FF] dark:bg-[#1638FF]'
-                    : 'border-neutral-300 bg-white text-neutral-700 hover:border-neutral-950 dark:border-neutral-700 dark:bg-[#090B10] dark:text-neutral-300 dark:hover:border-neutral-500'
-                }`}
+                onClick={() => setTableOpen((prev) => !prev)}
+                aria-expanded={tableOpen}
+                className="inline-flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border-2 border-neutral-950 bg-[#EEF2FF] px-3.5 py-2 font-mono text-xs font-bold uppercase tracking-wider text-[#1638FF] transition-colors hover:bg-[#dce4ff] dark:border-neutral-700 dark:bg-[#090B10] dark:text-[#7C93FF] dark:hover:border-[#1638FF] sm:w-auto"
               >
-                <Server className="h-3.5 w-3.5 shrink-0" />
-                <span>Required Infrastructure &amp; Accounts</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('roadmap')}
-                className={`inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border-2 px-3.5 py-2.5 font-mono text-[11px] font-bold uppercase tracking-wider transition-colors sm:w-auto sm:px-4 sm:py-2 sm:text-xs ${
-                  activeTab === 'roadmap'
-                    ? 'border-neutral-950 bg-neutral-950 text-white dark:border-[#1638FF] dark:bg-[#1638FF]'
-                    : 'border-neutral-300 bg-white text-neutral-700 hover:border-neutral-950 dark:border-neutral-700 dark:bg-[#090B10] dark:text-neutral-300 dark:hover:border-neutral-500'
-                }`}
-              >
-                <CalendarCheck className="h-3.5 w-3.5 shrink-0" />
-                <span>Execution &amp; Delivery Roadmap ({active.timeline})</span>
+                <span>
+                  {tableOpen
+                    ? 'Hide Breakdown'
+                    : activeTab === 'infra'
+                      ? `View Stack (${active.infrastructure.length})`
+                      : `View Roadmap (${active.roadmap.length})`}
+                </span>
+                <ChevronDown
+                  className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
+                    tableOpen ? 'rotate-180' : ''
+                  }`}
+                />
               </button>
             </div>
           </div>
 
-          {/* Mobile Stacked Cards (< md) */}
-          <div className="divide-y divide-neutral-200 bg-white dark:divide-neutral-800 dark:bg-[#111520] md:hidden">
+          {tableOpen && (
+            <>
+              {/* Mobile Stacked Cards (< md) */}
+              <div className="divide-y divide-neutral-200 bg-white dark:divide-neutral-800 dark:bg-[#111520] md:hidden">
             {activeTab === 'infra'
               ? active.infrastructure.map((row) => (
                   <div key={row.layer} className="space-y-2 p-4">
@@ -250,6 +289,8 @@ export function BlueprintExplorer({ onSelectCategoryForQuote }: BlueprintExplore
               </table>
             )}
           </div>
+            </>
+          )}
         </div>
       </div>
     </section>
