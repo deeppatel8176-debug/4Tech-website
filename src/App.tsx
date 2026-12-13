@@ -500,7 +500,7 @@ export function App() {
             <div className="lg:col-span-5">
               <div className="mb-3 inline-flex items-center gap-2">
                 <span className="bg-[#1638FF] px-2.5 py-1 font-mono text-xs font-bold text-white">
-                  05
+                  04
                 </span>
                 <span className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-[#1638FF] dark:text-[#7C93FF]">
                   // INITIATE BUILD
