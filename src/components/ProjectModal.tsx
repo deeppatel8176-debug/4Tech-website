@@ -49,7 +49,7 @@ export function ProjectModal({ isOpen, initialCategory, onClose }: ProjectModalP
             Start Your Build
           </h3>
           <p className="mt-0.5 text-xs text-neutral-600 dark:text-neutral-400 sm:text-sm">
-            Tell us what you&apos;re building. Every project starts with 100% client-owned infrastructure from Day 1.
+            Tell us what you&apos;re building and we&apos;ll get back to you with a tailored scope and quote.
           </p>
         </div>
 

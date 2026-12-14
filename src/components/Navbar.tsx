@@ -10,7 +10,7 @@ interface NavbarProps {
 
 const NAV_LINKS = [
   { id: 'services', label: 'Services', href: '#services' },
-  { id: 'ownership', label: 'Ownership', href: '#ownership' },
+  { id: 'why-us', label: 'Why 4 TECH', href: '#why-us' },
   // { id: 'work', label: 'Work', href: '#work' },
   { id: 'contact', label: 'Contact', href: '#contact' },
 ];

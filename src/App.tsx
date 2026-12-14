@@ -33,7 +33,7 @@ const SERVICE_CARDS = [
     title: 'Showcase & Corporate Websites',
     timeline: '5–7 Days',
     description:
-      'High-converting brand websites for agencies, firms, and consultants with edge CDN speed, SEO, and Supabase + Resend lead capture.',
+      'High-converting brand websites for agencies, firms, and consultants built for speed, SEO visibility, and reliable lead capture.',
   },
   {
     code: '02',
@@ -41,7 +41,7 @@ const SERVICE_CARDS = [
     title: 'Mobile Applications (iOS & Android)',
     timeline: '14–25+ Days',
     description:
-      'Cross-platform React Native & Flutter apps with 60fps native navigation, real-time Supabase APIs, push notifications, and Store deployment.',
+      'Cross-platform mobile apps with 60fps native navigation, real-time sync, push notifications, and full App Store & Play Store launch.',
   },
   {
     code: '03',
@@ -49,7 +49,7 @@ const SERVICE_CARDS = [
     title: 'Custom Web Apps & SaaS',
     timeline: '21–30+ Days',
     description:
-      'Multi-tenant software platforms, client portals, and internal dashboards with Row-Level Security, Google OAuth, and Stripe/Razorpay billing.',
+      'Multi-tenant software platforms, client portals, and internal dashboards with role-based access control and subscription billing.',
   },
   {
     code: '04',
@@ -57,7 +57,7 @@ const SERVICE_CARDS = [
     title: 'Dynamic CMS & Portfolios',
     timeline: '7–10 Days',
     description:
-      'Architects, studios, and media brands get a protected /admin editor and instant ISR publishing without touching a single line of code.',
+      'Architects, studios, and media brands get a protected admin editor and instant content publishing without touching code.',
   },
   {
     code: '05',
@@ -65,7 +65,7 @@ const SERVICE_CARDS = [
     title: 'E-Commerce Storefronts',
     timeline: '12–18 Days',
     description:
-      'Full D2C & digital product stores with variant inventory, persistent carts, Razorpay/Stripe webhooks, and automated order receipts.',
+      'Full D2C & digital product stores with variant inventory, persistent carts, secure online checkout, and automated order receipts.',
   },
   {
     code: '06',
@@ -73,17 +73,17 @@ const SERVICE_CARDS = [
     title: 'Booking & Service Portals',
     timeline: '10–14 Days',
     description:
-      'Real-time slot locking, Google Calendar sync, .ics + WhatsApp reminders, and optional advance payments for clinics, salons, and coaches.',
+      'Real-time slot locking, calendar sync, automated email & WhatsApp reminders, and optional advance payments for clinics, salons, and coaches.',
   },
 ];
 
 const PRELAUNCH_CHECKLIST = [
-  'Enforced SSL / HTTPS Certificates',
-  'Mobile-First Viewport Responsiveness',
+  'Enforced SSL / HTTPS Security',
+  'Mobile-First Responsive Design',
   'Full SEO Meta Tags & OpenGraph',
-  'Google Search Console Indexing',
-  'Automated Form & Email Bounce Testing',
-  'Printed / PDF Asset Handover Deed',
+  'Search Engine Indexing Ready',
+  'End-to-End Form & QA Testing',
+  '100% Source Code & Asset Ownership',
 ];
 
 export function App() {
@@ -136,7 +136,7 @@ export function App() {
               <div className="shadow-4tech mb-5 inline-flex items-center gap-2 rounded-lg border-2 border-neutral-950 bg-white px-3 py-1.5 dark:border-neutral-700 dark:bg-[#111520]">
                 <span className="h-2.5 w-2.5 rounded-full bg-[#1638FF]" />
                 <span className="font-mono text-xs font-bold uppercase tracking-wider text-neutral-950 dark:text-white">
-                  // 4 TECH — SOFTWARE &amp; INFRASTRUCTURE STUDIO
+                  // 4 TECH — DIGITAL PRODUCT STUDIO
                 </span>
               </div>
 
@@ -149,7 +149,7 @@ export function App() {
               </h1>
 
               <p className="mt-6 max-w-2xl text-base leading-relaxed text-neutral-700 dark:text-neutral-300 sm:text-lg">
-                4 TECH engineers high-converting websites, cross-platform mobile applications, dynamic CMS portfolios, e-commerce stores, and custom SaaS platforms—provisioned on clean, client-owned cloud infrastructure from Day 1.
+                4 TECH designs and engineers high-converting websites, cross-platform mobile applications, dynamic portfolios, e-commerce stores, and custom SaaS platforms—built to grow your brand and scale your revenue.
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -211,14 +211,14 @@ export function App() {
 
                 <div className="space-y-3">
                   <div className="font-mono text-xs font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-                    // CORE INFRASTRUCTURE STACK
+                    // WHAT WE DELIVER
                   </div>
                   <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     {[
-                      { label: 'Frontend / Edge', val: 'React / Next.js / Vercel' },
-                      { label: 'Mobile Apps', val: 'React Native / Flutter' },
-                      { label: 'Auth & Database', val: 'Supabase PostgreSQL' },
-                      { label: 'Payments & Mail', val: 'Stripe / Razorpay / Resend' },
+                      { label: 'Web & Brand', val: 'Custom Websites & Portfolios' },
+                      { label: 'Mobile Apps', val: 'iOS & Android Applications' },
+                      { label: 'SaaS & Portals', val: 'Custom Web Apps & Dashboards' },
+                      { label: 'Commerce', val: 'E-Commerce & Booking Systems' },
                     ].map((item) => (
                       <div
                         key={item.label}
@@ -238,10 +238,10 @@ export function App() {
                 <div className="mt-6 rounded-xl border-2 border-neutral-950 bg-neutral-950 p-4 text-white dark:border-neutral-800 dark:bg-[#090B10]">
                   <div className="flex items-center gap-2 font-mono text-xs font-bold text-[#7C93FF]">
                     <Terminal className="h-4 w-4" />
-                    OPERATIONAL GUARANTEE
+                    THE 4 TECH PROMISE
                   </div>
                   <p className="mt-1.5 text-xs leading-relaxed text-neutral-300">
-                    Every repository, database, domain, and payment account is registered under your identity—eliminating vendor lock-in forever.
+                    Pixel-sharp design, clean engineering, and 100% ownership—built to convert visitors into paying customers.
                   </p>
                 </div>
               </div>
@@ -249,21 +249,21 @@ export function App() {
           </div>
         </section>
 
-        {/* TECH STACK MARQUEE STRIP */}
+        {/* CAPABILITIES MARQUEE STRIP */}
         <div className="border-b-2 border-neutral-950 bg-neutral-950 py-3.5 text-white dark:border-neutral-800 dark:bg-[#111520]">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 font-mono text-xs font-semibold uppercase tracking-widest sm:px-6 lg:px-8">
-            <span className="text-[#7C93FF]">// PRODUCTION STACK:</span>
-            <span>NEXT.JS &amp; REACT</span>
+            <span className="text-[#7C93FF]">// WE BUILD:</span>
+            <span>CUSTOM WEBSITES</span>
             <span>•</span>
-            <span>REACT NATIVE &amp; FLUTTER</span>
+            <span>MOBILE APPS (IOS &amp; ANDROID)</span>
             <span>•</span>
-            <span>SUPABASE POSTGRESQL</span>
+            <span>SAAS PLATFORMS</span>
             <span>•</span>
-            <span>VERCEL EDGE</span>
+            <span>DYNAMIC PORTFOLIOS</span>
             <span>•</span>
-            <span>STRIPE &amp; RAZORPAY</span>
+            <span>E-COMMERCE STORES</span>
             <span>•</span>
-            <span>RESEND API</span>
+            <span>BOOKING PORTALS</span>
           </div>
         </div>
 
@@ -334,8 +334,8 @@ export function App() {
           </div>
         </section>
 
-        {/* 02 UNIVERSAL OWNERSHIP & HANDOVER PROTOCOL */}
-        <section id="ownership" className="border-b-2 border-neutral-950 bg-white py-20 dark:border-neutral-800 dark:bg-[#090B10] lg:py-24">
+        {/* 02 WHY CHOOSE 4 TECH */}
+        <section id="why-us" className="border-b-2 border-neutral-950 bg-white py-20 dark:border-neutral-800 dark:bg-[#090B10] lg:py-24">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mb-12 flex flex-col justify-between gap-6 border-b-2 border-neutral-950 pb-8 dark:border-neutral-800 lg:flex-row lg:items-end">
               <div>
@@ -344,15 +344,15 @@ export function App() {
                     02
                   </span>
                   <span className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-[#1638FF] dark:text-[#7C93FF]">
-                    // UNIVERSAL OWNERSHIP &amp; HANDOVER PROTOCOL
+                    // WHY CHOOSE 4 TECH
                   </span>
                 </div>
                 <h2 className="font-display text-3xl font-bold tracking-tight text-neutral-950 dark:text-white sm:text-4xl">
-                  Zero Lock-In. Your Accounts From Day One.
+                  Built to Scale. Owned 100% By You.
                 </h2>
               </div>
               <p className="max-w-xl text-sm leading-relaxed text-neutral-600 dark:text-neutral-400 sm:text-base">
-                Many agencies hold client domains, code, and databases hostage. 4 TECH enforces a strict three-tier ownership protocol so your business always controls its digital assets.
+                We partner with startups, studios, and growing businesses to ship reliable digital products—with complete transparency, clean code, and zero vendor lock-in.
               </p>
             </div>
 
@@ -506,7 +506,7 @@ export function App() {
                 Ready to Ship Your Website, App, or SaaS?
               </h2>
               <p className="mt-4 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400 sm:text-base">
-                Share your project category and requirements. We&apos;ll classify your scope, map out the exact cloud infrastructure, and send a day-by-day delivery roadmap.
+                Share your project goals and requirements. We&apos;ll review your vision and send back a clear project scope, timeline, and quote.
               </p>
 
               <div className="mt-8 space-y-4">
@@ -514,10 +514,10 @@ export function App() {
                   <Code2 className="mt-0.5 h-5 w-5 shrink-0 text-[#1638FF] dark:text-[#7C93FF]" />
                   <div>
                     <div className="font-display text-sm font-bold text-neutral-950 dark:text-white">
-                      Clean Account Separation
+                      100% Product Ownership
                     </div>
                     <div className="text-xs text-neutral-600 dark:text-neutral-400">
-                      GitHub, Vercel, Supabase, Hostinger &amp; Resend provisioned in your name.
+                      Clean, maintainable code and full ownership of your digital assets from day one.
                     </div>
                   </div>
                 </div>
@@ -571,8 +571,8 @@ export function App() {
               <a href="#services" className="hover:text-[#7C93FF]">
                 Services
               </a>
-              <a href="#ownership" className="hover:text-[#7C93FF]">
-                Ownership
+              <a href="#why-us" className="hover:text-[#7C93FF]">
+                Why 4 TECH
               </a>
               {/* <a href="#work" className="hover:text-[#7C93FF]">
                 Work

@@ -118,7 +118,7 @@ export function ProjectForm({
         <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
           Thanks <span className="font-semibold text-neutral-950 dark:text-white">{name}</span>! Your{' '}
           <span className="font-mono font-semibold text-[#1638FF] dark:text-[#7C93FF]">{category}</span> details have been sent to our team. We&apos;ll reply to{' '}
-          <span className="font-semibold text-neutral-950 dark:text-white">{email}</span> within 24 hours.
+          <span className="font-semibold text-neutral-950 dark:text-white">{email}</span> within 24 hours with a tailored project plan and quote.
         </p>
         <button
           type="button"
