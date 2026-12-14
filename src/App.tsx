@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { Navbar } from './components/Navbar';
 import { Logo } from './components/Logo';
+import { ShowcaseSection } from './components/ShowcaseSection';
 import { ProjectModal } from './components/ProjectModal';
 import { ProjectForm } from './components/ProjectForm';
 import { Preloader } from './components/Preloader';
@@ -334,14 +335,17 @@ export function App() {
           </div>
         </section>
 
-        {/* 02 WHY CHOOSE 4 TECH */}
+        {/* 02 PROJECT SHOWCASE */}
+        <ShowcaseSection onSelectProject={(cat) => openQuote(cat)} />
+
+        {/* 03 WHY CHOOSE 4 TECH */}
         <section id="why-us" className="border-b-2 border-neutral-950 bg-white py-20 dark:border-neutral-800 dark:bg-[#090B10] lg:py-24">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mb-12 flex flex-col justify-between gap-6 border-b-2 border-neutral-950 pb-8 dark:border-neutral-800 lg:flex-row lg:items-end">
               <div>
                 <div className="mb-3 inline-flex items-center gap-2">
                   <span className="bg-[#1638FF] px-2.5 py-1 font-mono text-xs font-bold text-white">
-                    02
+                    03
                   </span>
                   <span className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-[#1638FF] dark:text-[#7C93FF]">
                     // WHY CHOOSE 4 TECH
@@ -490,13 +494,13 @@ export function App() {
         </section>
         */}
 
-        {/* 03 CONTACT / LEAD CAPTURE */}
+        {/* 04 CONTACT / LEAD CAPTURE */}
         <section id="contact" className="bg-white py-20 dark:bg-[#090B10] lg:py-24">
           <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
             <div className="lg:col-span-5">
               <div className="mb-3 inline-flex items-center gap-2">
                 <span className="bg-[#1638FF] px-2.5 py-1 font-mono text-xs font-bold text-white">
-                  03
+                  04
                 </span>
                 <span className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-[#1638FF] dark:text-[#7C93FF]">
                   // INITIATE BUILD
@@ -570,6 +574,9 @@ export function App() {
             <div className="flex flex-wrap gap-6 font-mono text-xs uppercase tracking-wider text-neutral-300">
               <a href="#services" className="hover:text-[#7C93FF]">
                 Services
+              </a>
+              <a href="#showcase" className="hover:text-[#7C93FF]">
+                Showcase
               </a>
               <a href="#why-us" className="hover:text-[#7C93FF]">
                 Why 4 TECH
