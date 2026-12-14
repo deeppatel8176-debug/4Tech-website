@@ -18,7 +18,6 @@ import {
 } from 'lucide-react';
 import { Navbar } from './components/Navbar';
 import { Logo } from './components/Logo';
-import { BlueprintExplorer } from './components/BlueprintExplorer';
 import { ProjectModal } from './components/ProjectModal';
 import { ProjectForm } from './components/ProjectForm';
 import { Preloader } from './components/Preloader';
@@ -163,10 +162,10 @@ export function App() {
                   <ArrowUpRight className="h-4 w-4" />
                 </button>
                 <a
-                  href="#blueprint"
+                  href="#services"
                   className="shadow-4tech shadow-4tech-hover inline-flex items-center gap-2 rounded-xl border-2 border-neutral-950 bg-white px-6 py-3.5 font-mono text-xs font-bold uppercase tracking-wider text-neutral-950 dark:border-neutral-700 dark:bg-[#111520] dark:text-white sm:text-sm"
                 >
-                  Explore Delivery Blueprint
+                  Explore Services
                   <ArrowRight className="h-4 w-4" />
                 </a>
               </div>
@@ -175,10 +174,10 @@ export function App() {
               <div className="mt-10 grid grid-cols-3 gap-4 border-t-2 border-neutral-950 pt-6 dark:border-neutral-800 sm:max-w-lg">
                 <div>
                   <div className="font-display text-2xl font-bold text-[#1638FF] dark:text-[#7C93FF] sm:text-3xl">
-                    5–30d
+                    Fast
                   </div>
                   <div className="font-mono text-[11px] font-semibold uppercase text-neutral-600 dark:text-neutral-400">
-                    Blueprint Delivery
+                    Rapid Delivery
                   </div>
                 </div>
                 <div>
@@ -335,17 +334,14 @@ export function App() {
           </div>
         </section>
 
-        {/* 02 INTERACTIVE BLUEPRINT EXPLORER */}
-        <BlueprintExplorer onSelectCategoryForQuote={(cat) => openQuote(cat)} />
-
-        {/* 03 UNIVERSAL OWNERSHIP & HANDOVER PROTOCOL */}
+        {/* 02 UNIVERSAL OWNERSHIP & HANDOVER PROTOCOL */}
         <section id="ownership" className="border-b-2 border-neutral-950 bg-white py-20 dark:border-neutral-800 dark:bg-[#090B10] lg:py-24">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mb-12 flex flex-col justify-between gap-6 border-b-2 border-neutral-950 pb-8 dark:border-neutral-800 lg:flex-row lg:items-end">
               <div>
                 <div className="mb-3 inline-flex items-center gap-2">
                   <span className="bg-[#1638FF] px-2.5 py-1 font-mono text-xs font-bold text-white">
-                    03
+                    02
                   </span>
                   <span className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-[#1638FF] dark:text-[#7C93FF]">
                     // UNIVERSAL OWNERSHIP &amp; HANDOVER PROTOCOL
@@ -494,13 +490,13 @@ export function App() {
         </section>
         */}
 
-        {/* 05 CONTACT / LEAD CAPTURE */}
+        {/* 03 CONTACT / LEAD CAPTURE */}
         <section id="contact" className="bg-white py-20 dark:bg-[#090B10] lg:py-24">
           <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
             <div className="lg:col-span-5">
               <div className="mb-3 inline-flex items-center gap-2">
                 <span className="bg-[#1638FF] px-2.5 py-1 font-mono text-xs font-bold text-white">
-                  04
+                  03
                 </span>
                 <span className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-[#1638FF] dark:text-[#7C93FF]">
                   // INITIATE BUILD
@@ -574,9 +570,6 @@ export function App() {
             <div className="flex flex-wrap gap-6 font-mono text-xs uppercase tracking-wider text-neutral-300">
               <a href="#services" className="hover:text-[#7C93FF]">
                 Services
-              </a>
-              <a href="#blueprint" className="hover:text-[#7C93FF]">
-                Blueprint
               </a>
               <a href="#ownership" className="hover:text-[#7C93FF]">
                 Ownership
