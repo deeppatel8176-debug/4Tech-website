@@ -24,12 +24,24 @@ import { ProjectForm } from './components/ProjectForm';
 import { Preloader } from './components/Preloader';
 import {
   OWNERSHIP_PROTOCOLS,
+  resolveCategoryBlueprint,
+  type CategoryId,
   // SHOWCASE_PROJECTS,
 } from './data/blueprintData';
 
-const SERVICE_CARDS = [
+interface ServiceCard {
+  code: string;
+  categoryId: CategoryId;
+  icon: typeof Globe;
+  title: string;
+  timeline: string;
+  description: string;
+}
+
+const SERVICE_CARDS: ServiceCard[] = [
   {
     code: '01',
+    categoryId: 'showcase',
     icon: Globe,
     title: 'Showcase & Corporate Websites',
     timeline: '5–7 Days',
@@ -38,6 +50,7 @@ const SERVICE_CARDS = [
   },
   {
     code: '02',
+    categoryId: 'mobile',
     icon: Smartphone,
     title: 'Mobile Applications (iOS & Android)',
     timeline: '14–25+ Days',
@@ -46,6 +59,7 @@ const SERVICE_CARDS = [
   },
   {
     code: '03',
+    categoryId: 'saas',
     icon: Cpu,
     title: 'Custom Web Apps & SaaS',
     timeline: '21–30+ Days',
@@ -54,6 +68,7 @@ const SERVICE_CARDS = [
   },
   {
     code: '04',
+    categoryId: 'cms-portfolio',
     icon: Layers,
     title: 'Dynamic CMS & Portfolios',
     timeline: '7–10 Days',
@@ -62,6 +77,7 @@ const SERVICE_CARDS = [
   },
   {
     code: '05',
+    categoryId: 'ecommerce',
     icon: ShoppingBag,
     title: 'E-Commerce Storefronts',
     timeline: '12–18 Days',
@@ -70,6 +86,7 @@ const SERVICE_CARDS = [
   },
   {
     code: '06',
+    categoryId: 'booking',
     icon: Calendar,
     title: 'Booking & Service Portals',
     timeline: '10–14 Days',
@@ -91,6 +108,10 @@ export function App() {
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalCategory, setModalCategory] = useState<string | undefined>(undefined);
+  const [contactSelection, setContactSelection] = useState<{
+    category?: string;
+    seq: number;
+  }>({ seq: 0 });
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('4tech-theme');
@@ -114,7 +135,11 @@ export function App() {
   }, []);
 
   const openQuote = (category?: string) => {
-    setModalCategory(category);
+    const resolvedName = category ? resolveCategoryBlueprint(category).name : undefined;
+    setModalCategory(resolvedName);
+    if (resolvedName) {
+      setContactSelection((prev) => ({ category: resolvedName, seq: prev.seq + 1 }));
+    }
     setModalOpen(true);
   };
 
@@ -296,7 +321,7 @@ export function App() {
                 return (
                   <div
                     key={service.code}
-                    className="shadow-4tech shadow-4tech-hover flex flex-col justify-between rounded-2xl border-2 border-neutral-950 bg-white p-6 dark:border-neutral-700 dark:bg-[#111520]"
+                    className="group shadow-4tech shadow-4tech-hover relative flex flex-col justify-between rounded-2xl border-2 border-neutral-950 bg-white p-6 dark:border-neutral-700 dark:bg-[#111520]"
                   >
                     <div>
                       <div className="mb-5 flex items-center justify-between">
@@ -321,8 +346,8 @@ export function App() {
                     <div className="mt-6 border-t border-neutral-200 pt-4 dark:border-neutral-800">
                       <button
                         type="button"
-                        onClick={() => openQuote(service.title)}
-                        className="inline-flex cursor-pointer items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider text-neutral-950 hover:text-[#1638FF] dark:text-neutral-200 dark:hover:text-[#7C93FF]"
+                        onClick={() => openQuote(service.categoryId)}
+                        className="inline-flex cursor-pointer items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider text-neutral-950 group-hover:text-[#1638FF] hover:text-[#1638FF] after:absolute after:inset-0 after:rounded-2xl dark:text-neutral-200 dark:group-hover:text-[#7C93FF] dark:hover:text-[#7C93FF]"
                       >
                         Scope This Track
                         <ArrowRight className="h-3.5 w-3.5" />
@@ -548,7 +573,10 @@ export function App() {
 
             <div className="lg:col-span-7">
               <div className="shadow-4tech-lg rounded-2xl border-2 border-neutral-950 bg-white p-6 dark:border-neutral-700 dark:bg-[#111520] sm:p-8">
-                <ProjectForm />
+                <ProjectForm
+                  initialCategory={contactSelection.category}
+                  selectionSeq={contactSelection.seq}
+                />
               </div>
             </div>
           </div>

@@ -1,5 +1,13 @@
+export type CategoryId =
+  | 'showcase'
+  | 'cms-portfolio'
+  | 'ecommerce'
+  | 'booking'
+  | 'saas'
+  | 'mobile';
+
 export interface CategoryBlueprint {
-  id: string;
+  id: CategoryId;
   code: string;
   name: string;
   shortName: string;
@@ -50,6 +58,35 @@ export const CATEGORY_BLUEPRINTS: CategoryBlueprint[] = [
     timeline: '14–25+ Days',
   },
 ];
+
+const CATEGORY_ALIASES: Record<string, CategoryId> = {
+  'showcase & corporate websites': 'showcase',
+  'showcase & corporate website': 'showcase',
+  'mobile applications (ios & android)': 'mobile',
+  'mobile application': 'mobile',
+  'custom web apps & saas': 'saas',
+  'dynamic cms & portfolios': 'cms-portfolio',
+  'e-commerce storefronts': 'ecommerce',
+  'booking & service portals': 'booking',
+};
+
+export function resolveCategoryBlueprint(value?: string): CategoryBlueprint {
+  if (!value) {
+    return CATEGORY_BLUEPRINTS[0];
+  }
+
+  const normalized = value.trim().toLowerCase();
+  const targetId = CATEGORY_ALIASES[normalized];
+
+  return (
+    CATEGORY_BLUEPRINTS.find(
+      (c) =>
+        c.id === (targetId ?? normalized) ||
+        c.name.toLowerCase() === normalized ||
+        c.shortName.toLowerCase() === normalized
+    ) ?? CATEGORY_BLUEPRINTS[0]
+  );
+}
 
 export const OWNERSHIP_PROTOCOLS = [
   {

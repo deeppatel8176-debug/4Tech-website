@@ -1,11 +1,12 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useId } from 'react';
 import { CheckCircle2, Send, Loader2, AlertCircle, ChevronDown, Check } from 'lucide-react';
-import { CATEGORY_BLUEPRINTS } from '../data/blueprintData';
+import { CATEGORY_BLUEPRINTS, resolveCategoryBlueprint } from '../data/blueprintData';
 
 const ENQUIRY_EMAIL = '4techsupport.222@gmail.com';
 
 interface ProjectFormProps {
   initialCategory?: string;
+  selectionSeq?: number;
   compact?: boolean;
   onSuccessAction?: () => void;
   successActionLabel?: string;
@@ -13,26 +14,39 @@ interface ProjectFormProps {
 
 export function ProjectForm({
   initialCategory,
+  selectionSeq = 0,
   compact = false,
   onSuccessAction,
   successActionLabel = 'Send Another Inquiry',
 }: ProjectFormProps) {
+  const formId = useId();
+  const nameId = `${formId}-name`;
+  const emailId = `${formId}-email`;
+  const companyId = `${formId}-company`;
+  const categoryLabelId = `${formId}-category-label`;
+  const categoryButtonId = `${formId}-category-btn`;
+  const briefId = `${formId}-brief`;
+
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [company, setCompany] = useState('');
-  const [category, setCategory] = useState(initialCategory || CATEGORY_BLUEPRINTS[0].name);
+  const [category, setCategory] = useState(
+    () => resolveCategoryBlueprint(initialCategory).name
+  );
+  const [prevSync, setPrevSync] = useState({ initialCategory, selectionSeq });
+  if (
+    prevSync.initialCategory !== initialCategory ||
+    prevSync.selectionSeq !== selectionSeq
+  ) {
+    setPrevSync({ initialCategory, selectionSeq });
+    setCategory(resolveCategoryBlueprint(initialCategory).name);
+  }
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [brief, setBrief] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (initialCategory) {
-      setCategory(initialCategory);
-    }
-  }, [initialCategory]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -51,8 +65,7 @@ export function ProjectForm({
     };
   }, []);
 
-  const selectedBlueprint =
-    CATEGORY_BLUEPRINTS.find((c) => c.name === category) ?? CATEGORY_BLUEPRINTS[0];
+  const selectedBlueprint = resolveCategoryBlueprint(category);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -135,12 +148,18 @@ export function ProjectForm({
     <form onSubmit={handleSubmit} className={compact ? 'space-y-3' : 'space-y-4'}>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label className="mb-1 block font-mono text-xs font-semibold uppercase text-neutral-800 dark:text-neutral-300">
+          <label
+            htmlFor={nameId}
+            className="mb-1 block font-mono text-xs font-semibold uppercase text-neutral-800 dark:text-neutral-300"
+          >
             Full Name *
           </label>
           <input
+            id={nameId}
+            name="name"
             type="text"
             required
+            autoComplete="name"
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Your name"
@@ -148,12 +167,18 @@ export function ProjectForm({
           />
         </div>
         <div>
-          <label className="mb-1 block font-mono text-xs font-semibold uppercase text-neutral-800 dark:text-neutral-300">
+          <label
+            htmlFor={emailId}
+            className="mb-1 block font-mono text-xs font-semibold uppercase text-neutral-800 dark:text-neutral-300"
+          >
             Work Email *
           </label>
           <input
+            id={emailId}
+            name="email"
             type="email"
             required
+            autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@company.com"
@@ -164,11 +189,17 @@ export function ProjectForm({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label className="mb-1 block font-mono text-xs font-semibold uppercase text-neutral-800 dark:text-neutral-300">
+          <label
+            htmlFor={companyId}
+            className="mb-1 block font-mono text-xs font-semibold uppercase text-neutral-800 dark:text-neutral-300"
+          >
             Company / Brand
           </label>
           <input
+            id={companyId}
+            name="company"
             type="text"
+            autoComplete="organization"
             value={company}
             onChange={(e) => setCompany(e.target.value)}
             placeholder="Optional"
@@ -176,14 +207,21 @@ export function ProjectForm({
           />
         </div>
         <div ref={dropdownRef} className="relative">
-          <label className="mb-1 block font-mono text-xs font-semibold uppercase text-neutral-800 dark:text-neutral-300">
+          <input type="hidden" name="category" value={category} />
+          <label
+            id={categoryLabelId}
+            htmlFor={categoryButtonId}
+            className="mb-1 block font-mono text-xs font-semibold uppercase text-neutral-800 dark:text-neutral-300"
+          >
             Project Category *
           </label>
           <button
+            id={categoryButtonId}
             type="button"
             onClick={() => setDropdownOpen((prev) => !prev)}
             aria-haspopup="listbox"
             aria-expanded={dropdownOpen}
+            aria-labelledby={`${categoryLabelId} ${categoryButtonId}`}
             className={`${inputClass} flex cursor-pointer items-center justify-between gap-2 text-left font-medium`}
           >
             <span className="truncate">
@@ -199,6 +237,7 @@ export function ProjectForm({
           {dropdownOpen && (
             <ul
               role="listbox"
+              aria-labelledby={categoryLabelId}
               className="shadow-4tech absolute right-0 left-0 z-30 mt-1.5 max-h-52 w-full overflow-y-auto rounded-lg border-2 border-neutral-950 bg-white py-1 dark:border-neutral-700 dark:bg-[#090B10]"
             >
               {CATEGORY_BLUEPRINTS.map((c) => {
@@ -240,10 +279,15 @@ export function ProjectForm({
       </div>
 
       <div>
-        <label className="mb-1 block font-mono text-xs font-semibold uppercase text-neutral-800 dark:text-neutral-300">
+        <label
+          htmlFor={briefId}
+          className="mb-1 block font-mono text-xs font-semibold uppercase text-neutral-800 dark:text-neutral-300"
+        >
           Project Brief *
         </label>
         <textarea
+          id={briefId}
+          name="brief"
           required
           rows={compact ? 2 : 3}
           value={brief}
@@ -254,7 +298,10 @@ export function ProjectForm({
       </div>
 
       {error && (
-        <div className="flex items-start gap-2 rounded-lg border-2 border-red-600 bg-red-50 px-3 py-2 text-xs text-red-700 dark:bg-red-950/40 dark:text-red-300">
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-lg border-2 border-red-600 bg-red-50 px-3 py-2 text-xs text-red-700 dark:bg-red-950/40 dark:text-red-300"
+        >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
             {error}{' '}
