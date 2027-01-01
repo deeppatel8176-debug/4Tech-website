@@ -18,6 +18,7 @@ const NAV_LINKS = [
 
 export function Navbar({ theme, onToggleTheme, onOpenQuote }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const [activeId, setActiveId] = useState<string>(() => {
     if (typeof window !== 'undefined' && window.location.hash) {
       return window.location.hash.replace('#', '');
@@ -27,6 +28,7 @@ export function Navbar({ theme, onToggleTheme, onOpenQuote }: NavbarProps) {
 
   useEffect(() => {
     const updateActiveSection = () => {
+      setScrolled(window.scrollY > 12);
       const scrollPos = window.scrollY + 140;
 
       // If near the very top (Hero), clear section highlight
@@ -57,7 +59,13 @@ export function Navbar({ theme, onToggleTheme, onOpenQuote }: NavbarProps) {
   }, []);
 
   return (
-    <header className="sticky top-0 z-40 border-b-2 border-neutral-950 bg-white/95 backdrop-blur-sm dark:border-neutral-800 dark:bg-[#090B10]/95">
+    <header
+      className={`sticky top-0 z-40 border-b-2 border-neutral-950 bg-white/95 backdrop-blur-sm transition-shadow duration-200 dark:border-neutral-800 dark:bg-[#090B10]/95 ${
+        scrolled
+          ? 'shadow-[0_8px_24px_-8px_rgba(10,10,10,0.22)] dark:shadow-[0_8px_24px_-8px_rgba(22,56,255,0.3)]'
+          : ''
+      }`}
+    >
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
         <a
           href="#top"

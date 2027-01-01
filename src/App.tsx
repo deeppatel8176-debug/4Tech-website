@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, lazy, Suspense } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -22,78 +22,36 @@ import { ShowcaseSection } from './components/ShowcaseSection';
 import { ProjectModal } from './components/ProjectModal';
 import { ProjectForm } from './components/ProjectForm';
 import { Preloader } from './components/Preloader';
+import { ScrollProgressBar } from './components/ScrollProgressBar';
+import { ScrollReveal } from './components/ScrollReveal';
 import {
   OWNERSHIP_PROTOCOLS,
   resolveCategoryBlueprint,
-  type CategoryId,
-  // SHOWCASE_PROJECTS,
+  type ServiceIconKey,
 } from './data/blueprintData';
+import { useSiteContent } from './data/siteStore';
 
-interface ServiceCard {
-  code: string;
-  categoryId: CategoryId;
-  icon: typeof Globe;
-  title: string;
-  timeline: string;
-  description: string;
+const AdminPage = lazy(() => import('./pages/AdminPage'));
+
+const SERVICE_ICON_MAP: Record<ServiceIconKey, typeof Globe> = {
+  globe: Globe,
+  smartphone: Smartphone,
+  cpu: Cpu,
+  layers: Layers,
+  'shopping-bag': ShoppingBag,
+  calendar: Calendar,
+  code: Code2,
+  rocket: Rocket,
+};
+
+const CURRENT_YEAR = new Date().getFullYear();
+
+function isAdminLocation(): boolean {
+  if (typeof window === 'undefined') return false;
+  const normalizedPath = window.location.pathname.replace(/\/+$/, '');
+  const normalizedHash = window.location.hash.toLowerCase();
+  return normalizedPath === '/admin' || normalizedHash.startsWith('#/admin');
 }
-
-const SERVICE_CARDS: ServiceCard[] = [
-  {
-    code: '01',
-    categoryId: 'showcase',
-    icon: Globe,
-    title: 'Showcase & Corporate Websites',
-    timeline: '5–7 Days',
-    description:
-      'High-converting brand websites for agencies, firms, and consultants built for speed, SEO visibility, and reliable lead capture.',
-  },
-  {
-    code: '02',
-    categoryId: 'mobile',
-    icon: Smartphone,
-    title: 'Mobile Applications (iOS & Android)',
-    timeline: '14–25+ Days',
-    description:
-      'Cross-platform mobile apps with 60fps native navigation, real-time sync, push notifications, and full App Store & Play Store launch.',
-  },
-  {
-    code: '03',
-    categoryId: 'saas',
-    icon: Cpu,
-    title: 'Custom Web Apps & SaaS',
-    timeline: '21–30+ Days',
-    description:
-      'Multi-tenant software platforms, client portals, and internal dashboards with role-based access control and subscription billing.',
-  },
-  {
-    code: '04',
-    categoryId: 'cms-portfolio',
-    icon: Layers,
-    title: 'Dynamic CMS & Portfolios',
-    timeline: '7–10 Days',
-    description:
-      'Architects, studios, and media brands get a protected admin editor and instant content publishing without touching code.',
-  },
-  {
-    code: '05',
-    categoryId: 'ecommerce',
-    icon: ShoppingBag,
-    title: 'E-Commerce Storefronts',
-    timeline: '12–18 Days',
-    description:
-      'Full D2C & digital product stores with variant inventory, persistent carts, secure online checkout, and automated order receipts.',
-  },
-  {
-    code: '06',
-    categoryId: 'booking',
-    icon: Calendar,
-    title: 'Booking & Service Portals',
-    timeline: '10–14 Days',
-    description:
-      'Real-time slot locking, calendar sync, automated email & WhatsApp reminders, and optional advance payments for clinics, salons, and coaches.',
-  },
-];
 
 const PRELAUNCH_CHECKLIST = [
   'Enforced SSL / HTTPS Security',
@@ -105,13 +63,15 @@ const PRELAUNCH_CHECKLIST = [
 ];
 
 export function App() {
-  const [loading, setLoading] = useState(true);
+  const [isAdminRoute, setIsAdminRoute] = useState<boolean>(() => isAdminLocation());
+  const [loading, setLoading] = useState(() => !isAdminLocation());
   const [modalOpen, setModalOpen] = useState(false);
   const [modalCategory, setModalCategory] = useState<string | undefined>(undefined);
   const [contactSelection, setContactSelection] = useState<{
     category?: string;
     seq: number;
   }>({ seq: 0 });
+  const { content } = useSiteContent();
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('4tech-theme');
@@ -119,6 +79,20 @@ export function App() {
     }
     return 'light';
   });
+
+  useEffect(() => {
+    const syncRoute = () => {
+      const admin = isAdminLocation();
+      setIsAdminRoute(admin);
+      if (admin) setLoading(false);
+    };
+    window.addEventListener('popstate', syncRoute);
+    window.addEventListener('hashchange', syncRoute);
+    return () => {
+      window.removeEventListener('popstate', syncRoute);
+      window.removeEventListener('hashchange', syncRoute);
+    };
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -134,8 +108,29 @@ export function App() {
     setLoading(false);
   }, []);
 
+  const handleExitAdmin = useCallback(() => {
+    const applyExit = () => {
+      window.history.pushState({}, '', '/');
+      setIsAdminRoute(false);
+      setLoading(false);
+    };
+
+    const docWithTransition = document as Document & {
+      startViewTransition?: (cb: () => void) => void;
+    };
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (!prefersReduced && typeof docWithTransition.startViewTransition === 'function') {
+      docWithTransition.startViewTransition(applyExit);
+    } else {
+      applyExit();
+    }
+  }, []);
+
   const openQuote = (category?: string) => {
-    const resolvedName = category ? resolveCategoryBlueprint(category).name : undefined;
+    const resolvedName = category
+      ? resolveCategoryBlueprint(category, content.categories).name
+      : undefined;
     setModalCategory(resolvedName);
     if (resolvedName) {
       setContactSelection((prev) => ({ category: resolvedName, seq: prev.seq + 1 }));
@@ -143,9 +138,30 @@ export function App() {
     setModalOpen(true);
   };
 
+  if (isAdminRoute) {
+    return (
+      <Suspense
+        fallback={
+          <div className="bg-blueprint-grid flex min-h-screen items-center justify-center bg-white font-mono text-xs font-bold uppercase tracking-wider text-[#1638FF] dark:bg-[#090B10] dark:text-[#7C93FF]">
+            // LOADING ADMIN CONSOLE...
+          </div>
+        }
+      >
+        <AdminPage
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onExitAdmin={handleExitAdmin}
+        />
+      </Suspense>
+    );
+  }
+
+  const visibleServices = content.services.filter((s) => s.visible);
+
   return (
     <>
       {loading && <Preloader onComplete={handlePreloaderComplete} />}
+      <ScrollProgressBar />
       <div
         id="top"
         className={`min-h-screen overflow-x-clip bg-white text-neutral-950 transition-colors duration-200 dark:bg-[#090B10] dark:text-neutral-100 ${
@@ -158,11 +174,11 @@ export function App() {
         <section className="bg-blueprint-grid relative overflow-hidden border-b-2 border-neutral-950 py-16 dark:border-neutral-800 sm:py-24">
           <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
             {/* Left Copy */}
-            <div className="lg:col-span-7">
+            <div className="animate-hero-enter lg:col-span-7">
               <div className="shadow-4tech mb-5 inline-flex items-center gap-2 rounded-lg border-2 border-neutral-950 bg-white px-3 py-1.5 dark:border-neutral-700 dark:bg-[#111520]">
                 <span className="h-2.5 w-2.5 rounded-full bg-[#1638FF]" />
                 <span className="font-mono text-xs font-bold uppercase tracking-wider text-neutral-950 dark:text-white">
-                  // 4 TECH — DIGITAL PRODUCT STUDIO
+                  {content.settings.heroBadge}
                 </span>
               </div>
 
@@ -175,7 +191,7 @@ export function App() {
               </h1>
 
               <p className="mt-6 max-w-2xl text-base leading-relaxed text-neutral-700 dark:text-neutral-300 sm:text-lg">
-                4 TECH designs and engineers high-converting websites, cross-platform mobile applications, dynamic portfolios, e-commerce stores, and custom SaaS platforms—built to grow your brand and scale your revenue.
+                {content.settings.heroSubtitle}
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -216,7 +232,7 @@ export function App() {
                 </div>
                 <div>
                   <div className="font-display text-2xl font-bold text-neutral-950 dark:text-white sm:text-3xl">
-                    6 Tracks
+                    {visibleServices.length} Tracks
                   </div>
                   <div className="font-mono text-[11px] font-semibold uppercase text-neutral-600 dark:text-neutral-400">
                     Web, Mobile &amp; SaaS
@@ -226,7 +242,7 @@ export function App() {
             </div>
 
             {/* Right Brand & Architecture Spec Card */}
-            <div className="lg:col-span-5">
+            <div className="animate-hero-enter scroll-parallax-card lg:col-span-5">
               <div className="shadow-4tech-lg rounded-2xl border-2 border-neutral-950 bg-white p-6 dark:border-neutral-700 dark:bg-[#111520] sm:p-8">
                 <div className="mb-6 flex items-center justify-between border-b-2 border-neutral-950 pb-5 dark:border-neutral-800">
                   <Logo size="md" />
@@ -267,7 +283,7 @@ export function App() {
                     THE 4 TECH PROMISE
                   </div>
                   <p className="mt-1.5 text-xs leading-relaxed text-neutral-300">
-                    Pixel-sharp design, clean engineering, and 100% ownership—built to convert visitors into paying customers.
+                    {content.settings.promiseText}
                   </p>
                 </div>
               </div>
@@ -296,64 +312,65 @@ export function App() {
         {/* 01 SERVICES & CAPABILITIES */}
         <section id="services" className="border-b-2 border-neutral-950 bg-white py-20 dark:border-neutral-800 dark:bg-[#090B10] lg:py-24">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="mb-12 flex flex-col justify-between gap-6 border-b-2 border-neutral-950 pb-8 dark:border-neutral-800 lg:flex-row lg:items-end">
-              <div>
-                <div className="mb-3 inline-flex items-center gap-2">
-                  <span className="bg-[#1638FF] px-2.5 py-1 font-mono text-xs font-bold text-white">
-                    01
-                  </span>
-                  <span className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-[#1638FF] dark:text-[#7C93FF]">
-                    // WHAT WE ENGINEER
-                  </span>
+            <ScrollReveal>
+              <div className="mb-12 flex flex-col justify-between gap-6 border-b-2 border-neutral-950 pb-8 dark:border-neutral-800 lg:flex-row lg:items-end">
+                <div>
+                  <div className="mb-3 inline-flex items-center gap-2">
+                    <span className="bg-[#1638FF] px-2.5 py-1 font-mono text-xs font-bold text-white">
+                      01
+                    </span>
+                    <span className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-[#1638FF] dark:text-[#7C93FF]">
+                      // WHAT WE ENGINEER
+                    </span>
+                  </div>
+                  <h2 className="font-display text-3xl font-bold tracking-tight text-neutral-950 dark:text-white sm:text-4xl">
+                    Full-Spectrum Digital Product Engineering
+                  </h2>
                 </div>
-                <h2 className="font-display text-3xl font-bold tracking-tight text-neutral-950 dark:text-white sm:text-4xl">
-                  Full-Spectrum Digital Product Engineering
-                </h2>
+                <p className="max-w-xl text-sm leading-relaxed text-neutral-600 dark:text-neutral-400 sm:text-base">
+                  From rapid 5-day brand websites to multi-tenant SaaS platforms and native-feel mobile apps, every build follows our strict delivery architecture.
+                </p>
               </div>
-              <p className="max-w-xl text-sm leading-relaxed text-neutral-600 dark:text-neutral-400 sm:text-base">
-                From rapid 5-day brand websites to multi-tenant SaaS platforms and native-feel mobile apps, every build follows our strict delivery architecture.
-              </p>
-            </div>
+            </ScrollReveal>
 
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {SERVICE_CARDS.map((service) => {
-                const Icon = service.icon;
+              {visibleServices.map((service, idx) => {
+                const Icon = SERVICE_ICON_MAP[service.iconKey] ?? Globe;
                 return (
-                  <div
-                    key={service.code}
-                    className="group shadow-4tech shadow-4tech-hover relative flex flex-col justify-between rounded-2xl border-2 border-neutral-950 bg-white p-6 dark:border-neutral-700 dark:bg-[#111520]"
-                  >
-                    <div>
-                      <div className="mb-5 flex items-center justify-between">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-xl border-2 border-neutral-950 bg-[#EEF2FF] text-[#1638FF] dark:border-neutral-700 dark:bg-[#1638FF]/20 dark:text-[#7C93FF]">
-                          <Icon className="h-6 w-6" />
+                  <ScrollReveal key={service.id} delayMs={idx * 55}>
+                    <div className="group shadow-4tech shadow-4tech-hover relative flex h-full flex-col justify-between rounded-2xl border-2 border-neutral-950 bg-white p-6 dark:border-neutral-700 dark:bg-[#111520]">
+                      <div>
+                        <div className="mb-5 flex items-center justify-between">
+                          <div className="flex h-12 w-12 items-center justify-center rounded-xl border-2 border-neutral-950 bg-[#EEF2FF] text-[#1638FF] dark:border-neutral-700 dark:bg-[#1638FF]/20 dark:text-[#7C93FF]">
+                            <Icon className="h-6 w-6" />
+                          </div>
+                          <span className="rounded-md border border-neutral-950 bg-neutral-100 px-2.5 py-1 font-mono text-xs font-bold text-neutral-900 dark:border-neutral-700 dark:bg-[#090B10] dark:text-neutral-200">
+                            {service.timeline}
+                          </span>
                         </div>
-                        <span className="rounded-md border border-neutral-950 bg-neutral-100 px-2.5 py-1 font-mono text-xs font-bold text-neutral-900 dark:border-neutral-700 dark:bg-[#090B10] dark:text-neutral-200">
-                          {service.timeline}
-                        </span>
+                        <div className="mb-1 font-mono text-xs font-bold text-[#1638FF] dark:text-[#7C93FF]">
+                          TRACK {service.code}
+                        </div>
+                        <h3 className="font-display text-xl font-bold text-neutral-950 dark:text-white">
+                          {service.title}
+                        </h3>
+                        <p className="mt-2.5 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
+                          {service.description}
+                        </p>
                       </div>
-                      <div className="mb-1 font-mono text-xs font-bold text-[#1638FF] dark:text-[#7C93FF]">
-                        TRACK {service.code}
-                      </div>
-                      <h3 className="font-display text-xl font-bold text-neutral-950 dark:text-white">
-                        {service.title}
-                      </h3>
-                      <p className="mt-2.5 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
-                        {service.description}
-                      </p>
-                    </div>
 
-                    <div className="mt-6 border-t border-neutral-200 pt-4 dark:border-neutral-800">
-                      <button
-                        type="button"
-                        onClick={() => openQuote(service.categoryId)}
-                        className="inline-flex cursor-pointer items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider text-neutral-950 group-hover:text-[#1638FF] hover:text-[#1638FF] after:absolute after:inset-0 after:rounded-2xl dark:text-neutral-200 dark:group-hover:text-[#7C93FF] dark:hover:text-[#7C93FF]"
-                      >
-                        Scope This Track
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </button>
+                      <div className="mt-6 border-t border-neutral-200 pt-4 dark:border-neutral-800">
+                        <button
+                          type="button"
+                          onClick={() => openQuote(service.categoryId)}
+                          className="inline-flex cursor-pointer items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider text-neutral-950 group-hover:text-[#1638FF] hover:text-[#1638FF] after:absolute after:inset-0 after:rounded-2xl dark:text-neutral-200 dark:group-hover:text-[#7C93FF] dark:hover:text-[#7C93FF]"
+                        >
+                          Scope This Track
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </div>
-                  </div>
+                  </ScrollReveal>
                 );
               })}
             </div>
@@ -361,77 +378,83 @@ export function App() {
         </section>
 
         {/* 02 PROJECT SHOWCASE */}
-        <ShowcaseSection onSelectProject={(cat) => openQuote(cat)} />
+        <ShowcaseSection
+          items={content.showcaseItems}
+          onSelectProject={(cat) => openQuote(cat)}
+        />
 
         {/* 03 WHY CHOOSE 4 TECH */}
         <section id="why-us" className="border-b-2 border-neutral-950 bg-white py-20 dark:border-neutral-800 dark:bg-[#090B10] lg:py-24">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="mb-12 flex flex-col justify-between gap-6 border-b-2 border-neutral-950 pb-8 dark:border-neutral-800 lg:flex-row lg:items-end">
-              <div>
-                <div className="mb-3 inline-flex items-center gap-2">
-                  <span className="bg-[#1638FF] px-2.5 py-1 font-mono text-xs font-bold text-white">
-                    03
-                  </span>
-                  <span className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-[#1638FF] dark:text-[#7C93FF]">
-                    // WHY CHOOSE 4 TECH
-                  </span>
+            <ScrollReveal>
+              <div className="mb-12 flex flex-col justify-between gap-6 border-b-2 border-neutral-950 pb-8 dark:border-neutral-800 lg:flex-row lg:items-end">
+                <div>
+                  <div className="mb-3 inline-flex items-center gap-2">
+                    <span className="bg-[#1638FF] px-2.5 py-1 font-mono text-xs font-bold text-white">
+                      03
+                    </span>
+                    <span className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-[#1638FF] dark:text-[#7C93FF]">
+                      // WHY CHOOSE 4 TECH
+                    </span>
+                  </div>
+                  <h2 className="font-display text-3xl font-bold tracking-tight text-neutral-950 dark:text-white sm:text-4xl">
+                    Built to Scale. Owned 100% By You.
+                  </h2>
                 </div>
-                <h2 className="font-display text-3xl font-bold tracking-tight text-neutral-950 dark:text-white sm:text-4xl">
-                  Built to Scale. Owned 100% By You.
-                </h2>
+                <p className="max-w-xl text-sm leading-relaxed text-neutral-600 dark:text-neutral-400 sm:text-base">
+                  We partner with startups, studios, and growing businesses to ship reliable digital products—with complete transparency, clean code, and zero vendor lock-in.
+                </p>
               </div>
-              <p className="max-w-xl text-sm leading-relaxed text-neutral-600 dark:text-neutral-400 sm:text-base">
-                We partner with startups, studios, and growing businesses to ship reliable digital products—with complete transparency, clean code, and zero vendor lock-in.
-              </p>
-            </div>
+            </ScrollReveal>
 
             <div className="grid gap-6 lg:grid-cols-3">
               {OWNERSHIP_PROTOCOLS.map((tier, idx) => {
                 const Icons = [KeyRound, ShieldCheck, Rocket];
                 const TierIcon = Icons[idx];
                 return (
-                  <div
-                    key={tier.code}
-                    className="shadow-4tech rounded-2xl border-2 border-neutral-950 bg-[#F7F9FF] p-6 dark:border-neutral-700 dark:bg-[#111520] sm:p-7"
-                  >
-                    <div className="mb-4 flex items-center justify-between">
-                      <span className="bg-[#1638FF] px-2.5 py-1 font-mono text-xs font-bold text-white">
-                        {tier.code}
-                      </span>
-                      <TierIcon className="h-6 w-6 text-neutral-950 dark:text-white" />
+                  <ScrollReveal key={tier.code} delayMs={idx * 70}>
+                    <div className="shadow-4tech h-full rounded-2xl border-2 border-neutral-950 bg-[#F7F9FF] p-6 dark:border-neutral-700 dark:bg-[#111520] sm:p-7">
+                      <div className="mb-4 flex items-center justify-between">
+                        <span className="bg-[#1638FF] px-2.5 py-1 font-mono text-xs font-bold text-white">
+                          {tier.code}
+                        </span>
+                        <TierIcon className="h-6 w-6 text-neutral-950 dark:text-white" />
+                      </div>
+                      <h3 className="font-display text-xl font-bold text-neutral-950 dark:text-white">
+                        {tier.title}
+                      </h3>
+                      <p className="mt-3 text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">
+                        {tier.description}
+                      </p>
                     </div>
-                    <h3 className="font-display text-xl font-bold text-neutral-950 dark:text-white">
-                      {tier.title}
-                    </h3>
-                    <p className="mt-3 text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">
-                      {tier.description}
-                    </p>
-                  </div>
+                  </ScrollReveal>
                 );
               })}
             </div>
 
             {/* Universal Pre-Launch QA Checklist Banner */}
-            <div className="shadow-4tech-blue mt-10 rounded-2xl border-2 border-neutral-950 bg-neutral-950 p-6 text-white dark:border-neutral-700 dark:bg-[#111520] sm:p-8">
-              <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-                <div>
-                  <div className="font-mono text-xs font-bold uppercase tracking-wider text-[#7C93FF]">
-                    // MANDATORY SIGN-OFF GATE
-                  </div>
-                  <h3 className="mt-1 font-display text-2xl font-bold">
-                    Universal Pre-Launch QA Checklist
-                  </h3>
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {PRELAUNCH_CHECKLIST.map((item) => (
-                    <div key={item} className="flex items-center gap-2 text-xs sm:text-sm">
-                      <CheckCircle2 className="h-4 w-4 shrink-0 text-[#4D6BFF]" />
-                      <span className="text-neutral-200">{item}</span>
+            <ScrollReveal>
+              <div className="shadow-4tech-blue mt-10 rounded-2xl border-2 border-neutral-950 bg-neutral-950 p-6 text-white dark:border-neutral-700 dark:bg-[#111520] sm:p-8">
+                <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+                  <div>
+                    <div className="font-mono text-xs font-bold uppercase tracking-wider text-[#7C93FF]">
+                      // MANDATORY SIGN-OFF GATE
                     </div>
-                  ))}
+                    <h3 className="mt-1 font-display text-2xl font-bold">
+                      Universal Pre-Launch QA Checklist
+                    </h3>
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {PRELAUNCH_CHECKLIST.map((item) => (
+                      <div key={item} className="flex items-center gap-2 text-xs sm:text-sm">
+                        <CheckCircle2 className="h-4 w-4 shrink-0 text-[#4D6BFF]" />
+                        <span className="text-neutral-200">{item}</span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
-            </div>
+            </ScrollReveal>
           </div>
         </section>
 
@@ -523,104 +546,110 @@ export function App() {
         <section id="contact" className="bg-white py-20 dark:bg-[#090B10] lg:py-24">
           <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
             <div className="lg:col-span-5">
-              <div className="mb-3 inline-flex items-center gap-2">
-                <span className="bg-[#1638FF] px-2.5 py-1 font-mono text-xs font-bold text-white">
-                  04
-                </span>
-                <span className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-[#1638FF] dark:text-[#7C93FF]">
-                  // INITIATE BUILD
-                </span>
-              </div>
-              <h2 className="font-display text-3xl font-bold tracking-tight text-neutral-950 dark:text-white sm:text-4xl">
-                Ready to Ship Your Website, App, or SaaS?
-              </h2>
-              <p className="mt-4 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400 sm:text-base">
-                Share your project goals and requirements. We&apos;ll review your vision and send back a clear project scope, timeline, and quote.
-              </p>
+              <ScrollReveal>
+                <div className="mb-3 inline-flex items-center gap-2">
+                  <span className="bg-[#1638FF] px-2.5 py-1 font-mono text-xs font-bold text-white">
+                    04
+                  </span>
+                  <span className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-[#1638FF] dark:text-[#7C93FF]">
+                    // INITIATE BUILD
+                  </span>
+                </div>
+                <h2 className="font-display text-3xl font-bold tracking-tight text-neutral-950 dark:text-white sm:text-4xl">
+                  Ready to Ship Your Website, App, or SaaS?
+                </h2>
+                <p className="mt-4 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400 sm:text-base">
+                  Share your project goals and requirements. We&apos;ll review your vision and send back a clear project scope, timeline, and quote.
+                </p>
 
-              <div className="mt-8 space-y-4">
-                <div className="flex items-start gap-3.5 rounded-xl border-2 border-neutral-950 bg-[#F7F9FF] p-4 dark:border-neutral-700 dark:bg-[#111520]">
-                  <Code2 className="mt-0.5 h-5 w-5 shrink-0 text-[#1638FF] dark:text-[#7C93FF]" />
-                  <div>
-                    <div className="font-display text-sm font-bold text-neutral-950 dark:text-white">
-                      100% Product Ownership
+                <div className="mt-8 space-y-4">
+                  <div className="flex items-start gap-3.5 rounded-xl border-2 border-neutral-950 bg-[#F7F9FF] p-4 dark:border-neutral-700 dark:bg-[#111520]">
+                    <Code2 className="mt-0.5 h-5 w-5 shrink-0 text-[#1638FF] dark:text-[#7C93FF]" />
+                    <div>
+                      <div className="font-display text-sm font-bold text-neutral-950 dark:text-white">
+                        100% Product Ownership
+                      </div>
+                      <div className="text-xs text-neutral-600 dark:text-neutral-400">
+                        Clean, maintainable code and full ownership of your digital assets from day one.
+                      </div>
                     </div>
-                    <div className="text-xs text-neutral-600 dark:text-neutral-400">
-                      Clean, maintainable code and full ownership of your digital assets from day one.
+                  </div>
+                  <div className="flex items-start gap-3.5 rounded-xl border-2 border-neutral-950 bg-[#F7F9FF] p-4 dark:border-neutral-700 dark:bg-[#111520]">
+                    <Mail className="mt-0.5 h-5 w-5 shrink-0 text-[#1638FF] dark:text-[#7C93FF]" />
+                    <div>
+                      <div className="font-display text-sm font-bold text-neutral-950 dark:text-white">
+                        Direct Engineering Response
+                      </div>
+                      <div className="text-xs text-neutral-600 dark:text-neutral-400">
+                        Replies from{' '}
+                        <a
+                          href={`mailto:${content.settings.enquiryEmail}`}
+                          className="font-mono font-semibold text-[#1638FF] hover:underline dark:text-[#7C93FF]"
+                        >
+                          {content.settings.enquiryEmail}
+                        </a>{' '}
+                        within 24 hours.
+                      </div>
                     </div>
                   </div>
                 </div>
-                <div className="flex items-start gap-3.5 rounded-xl border-2 border-neutral-950 bg-[#F7F9FF] p-4 dark:border-neutral-700 dark:bg-[#111520]">
-                  <Mail className="mt-0.5 h-5 w-5 shrink-0 text-[#1638FF] dark:text-[#7C93FF]" />
-                  <div>
-                    <div className="font-display text-sm font-bold text-neutral-950 dark:text-white">
-                      Direct Engineering Response
-                    </div>
-                    <div className="text-xs text-neutral-600 dark:text-neutral-400">
-                      Replies from{' '}
-                      <a
-                        href="mailto:4techsupport.222@gmail.com"
-                        className="font-mono font-semibold text-[#1638FF] hover:underline dark:text-[#7C93FF]"
-                      >
-                        4techsupport.222@gmail.com
-                      </a>{' '}
-                      within 24 hours.
-                    </div>
-                  </div>
-                </div>
-              </div>
+              </ScrollReveal>
             </div>
 
             <div className="lg:col-span-7">
-              <div className="shadow-4tech-lg rounded-2xl border-2 border-neutral-950 bg-white p-6 dark:border-neutral-700 dark:bg-[#111520] sm:p-8">
-                <ProjectForm
-                  initialCategory={contactSelection.category}
-                  selectionSeq={contactSelection.seq}
-                />
-              </div>
+              <ScrollReveal delayMs={80}>
+                <div className="shadow-4tech-lg rounded-2xl border-2 border-neutral-950 bg-white p-6 dark:border-neutral-700 dark:bg-[#111520] sm:p-8">
+                  <ProjectForm
+                    initialCategory={contactSelection.category}
+                    selectionSeq={contactSelection.seq}
+                  />
+                </div>
+              </ScrollReveal>
             </div>
           </div>
         </section>
 
         {/* FOOTER */}
         <footer className="border-t-2 border-neutral-950 bg-neutral-950 py-12 text-white dark:border-neutral-800 dark:bg-[#05070B]">
-          <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-8 px-4 sm:px-6 md:flex-row md:items-center lg:px-8">
-            <div className="flex items-center gap-4">
-              <img
-                src="/logo.png"
-                alt="4 TECH Logo"
-                className="h-12 w-12 rounded-xl border border-white/20 bg-white object-contain p-0.5"
-              />
-              <div>
-                <div className="font-display text-lg font-bold tracking-[0.18em]">4 TECH</div>
-                <div className="font-mono text-xs text-neutral-400">
-                  Websites • Mobile Apps • SaaS • Portfolios
+          <ScrollReveal>
+            <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-8 px-4 sm:px-6 md:flex-row md:items-center lg:px-8">
+              <div className="flex items-center gap-4">
+                <img
+                  src="/logo.png"
+                  alt="4 TECH Logo"
+                  className="h-12 w-12 rounded-xl border border-white/20 bg-white object-contain p-0.5"
+                />
+                <div>
+                  <div className="font-display text-lg font-bold tracking-[0.18em]">4 TECH</div>
+                  <div className="font-mono text-xs text-neutral-400">
+                    {content.settings.footerTagline}
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div className="flex flex-wrap gap-6 font-mono text-xs uppercase tracking-wider text-neutral-300">
-              <a href="#services" className="hover:text-[#7C93FF]">
-                Services
-              </a>
-              <a href="#showcase" className="hover:text-[#7C93FF]">
-                Showcase
-              </a>
-              <a href="#why-us" className="hover:text-[#7C93FF]">
-                Why 4 TECH
-              </a>
-              {/* <a href="#work" className="hover:text-[#7C93FF]">
-                Work
-              </a> */}
-              <a href="#contact" className="hover:text-[#7C93FF]">
-                Contact
-              </a>
-            </div>
+              <div className="flex flex-wrap gap-6 font-mono text-xs uppercase tracking-wider text-neutral-300">
+                <a href="#services" className="hover:text-[#7C93FF]">
+                  Services
+                </a>
+                <a href="#showcase" className="hover:text-[#7C93FF]">
+                  Showcase
+                </a>
+                <a href="#why-us" className="hover:text-[#7C93FF]">
+                  Why 4 TECH
+                </a>
+                {/* <a href="#work" className="hover:text-[#7C93FF]">
+                  Work
+                </a> */}
+                <a href="#contact" className="hover:text-[#7C93FF]">
+                  Contact
+                </a>
+              </div>
 
-            <div className="font-mono text-xs text-neutral-500">
-              © {new Date().getFullYear()} 4 TECH. All rights reserved.
+              <div className="font-mono text-xs text-neutral-500">
+                © {CURRENT_YEAR} 4 TECH. All rights reserved.
+              </div>
             </div>
-          </div>
+          </ScrollReveal>
         </footer>
       </div>
 

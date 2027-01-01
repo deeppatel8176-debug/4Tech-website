@@ -5,8 +5,10 @@ import {
   SHOWCASE_ITEMS,
   type ShowcaseItem,
 } from '../data/showcaseData';
+import { ScrollReveal } from './ScrollReveal';
 
 interface ShowcaseSectionProps {
+  items?: ShowcaseItem[];
   onSelectProject: (categoryName: string) => void;
 }
 
@@ -46,13 +48,17 @@ function WebsitePreview({ item }: { item: ShowcaseItem }) {
   );
 }
 
-export function ShowcaseSection({ onSelectProject }: ShowcaseSectionProps) {
+export function ShowcaseSection({
+  items = SHOWCASE_ITEMS,
+  onSelectProject,
+}: ShowcaseSectionProps) {
   const [activeFilter, setActiveFilter] = useState<(typeof SHOWCASE_FILTERS)[number]>('All');
 
+  const publishedItems = items.filter((item) => item.visible ?? true);
   const visibleItems =
     activeFilter === 'All'
-      ? SHOWCASE_ITEMS
-      : SHOWCASE_ITEMS.filter((item) => item.filterKey === activeFilter);
+      ? publishedItems
+      : publishedItems.filter((item) => item.filterKey === activeFilter);
 
   return (
     <section
@@ -61,53 +67,55 @@ export function ShowcaseSection({ onSelectProject }: ShowcaseSectionProps) {
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Header */}
-        <div className="mb-10 flex flex-col justify-between gap-6 border-b-2 border-neutral-950 pb-8 dark:border-neutral-800 lg:flex-row lg:items-end">
-          <div>
-            <div className="mb-3 inline-flex items-center gap-2">
-              <span className="bg-[#1638FF] px-2.5 py-1 font-mono text-xs font-bold text-white">
-                02
-              </span>
-              <span className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-[#1638FF] dark:text-[#7C93FF]">
-                // PROJECT SHOWCASE
-              </span>
+        <ScrollReveal>
+          <div className="mb-10 flex flex-col justify-between gap-6 border-b-2 border-neutral-950 pb-8 dark:border-neutral-800 lg:flex-row lg:items-end">
+            <div>
+              <div className="mb-3 inline-flex items-center gap-2">
+                <span className="bg-[#1638FF] px-2.5 py-1 font-mono text-xs font-bold text-white">
+                  02
+                </span>
+                <span className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-[#1638FF] dark:text-[#7C93FF]">
+                  // PROJECT SHOWCASE
+                </span>
+              </div>
+              <h2 className="font-display text-3xl font-bold tracking-tight text-neutral-950 dark:text-white sm:text-4xl">
+                Live Websites &amp; SaaS Built by 4 TECH
+              </h2>
             </div>
-            <h2 className="font-display text-3xl font-bold tracking-tight text-neutral-950 dark:text-white sm:text-4xl">
-              Live Websites &amp; SaaS Built by 4 TECH
-            </h2>
+            <p className="max-w-xl text-sm leading-relaxed text-neutral-600 dark:text-neutral-400 sm:text-base">
+              Explore our shipped products—from multi-tenant SaaS platforms and POS suites to architecture portfolios and agency websites.
+            </p>
           </div>
-          <p className="max-w-xl text-sm leading-relaxed text-neutral-600 dark:text-neutral-400 sm:text-base">
-            Explore our shipped products—from multi-tenant SaaS platforms and POS suites to architecture portfolios and agency websites.
-          </p>
-        </div>
+        </ScrollReveal>
 
         {/* Category Filter Tabs */}
-        <div className="mb-8 flex flex-wrap gap-2">
-          {SHOWCASE_FILTERS.map((filter) => {
-            const isSelected = activeFilter === filter;
-            return (
-              <button
-                key={filter}
-                type="button"
-                onClick={() => setActiveFilter(filter)}
-                className={`cursor-pointer rounded-lg border-2 px-3.5 py-1.5 font-mono text-xs font-bold uppercase tracking-wider transition-all ${
-                  isSelected
-                    ? 'shadow-4tech border-neutral-950 bg-[#1638FF] text-white dark:border-white/80'
-                    : 'border-neutral-950 bg-white text-neutral-800 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-[#111520] dark:text-neutral-200 dark:hover:border-[#1638FF]'
-                }`}
-              >
-                {filter}
-              </button>
-            );
-          })}
-        </div>
+        <ScrollReveal>
+          <div className="mb-8 flex flex-wrap gap-2">
+            {SHOWCASE_FILTERS.map((filter) => {
+              const isSelected = activeFilter === filter;
+              return (
+                <button
+                  key={filter}
+                  type="button"
+                  onClick={() => setActiveFilter(filter)}
+                  className={`cursor-pointer rounded-lg border-2 px-3.5 py-1.5 font-mono text-xs font-bold uppercase tracking-wider transition-all ${
+                    isSelected
+                      ? 'shadow-4tech border-neutral-950 bg-[#1638FF] text-white dark:border-white/80'
+                      : 'border-neutral-950 bg-white text-neutral-800 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-[#111520] dark:text-neutral-200 dark:hover:border-[#1638FF]'
+                  }`}
+                >
+                  {filter}
+                </button>
+              );
+            })}
+          </div>
+        </ScrollReveal>
 
         {/* Website Preview Cards Grid */}
         <div className="grid gap-6 md:grid-cols-2">
-          {visibleItems.map((item) => (
-            <div
-              key={item.id}
-              className="shadow-4tech shadow-4tech-hover flex flex-col justify-between rounded-2xl border-2 border-neutral-950 bg-white p-5 dark:border-neutral-700 dark:bg-[#111520] sm:p-6"
-            >
+          {visibleItems.map((item, idx) => (
+            <ScrollReveal key={item.id} delayMs={idx * 60}>
+              <div className="shadow-4tech shadow-4tech-hover flex h-full flex-col justify-between rounded-2xl border-2 border-neutral-950 bg-white p-5 dark:border-neutral-700 dark:bg-[#111520] sm:p-6">
               <div>
                 {/* Embedded Actual Website Screenshot */}
                 <WebsitePreview item={item} />
@@ -167,7 +175,8 @@ export function ShowcaseSection({ onSelectProject }: ShowcaseSectionProps) {
                   </button>
                 </div>
               </div>
-            </div>
+              </div>
+            </ScrollReveal>
           ))}
         </div>
       </div>

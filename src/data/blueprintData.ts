@@ -6,6 +6,27 @@ export type CategoryId =
   | 'saas'
   | 'mobile';
 
+export type ServiceIconKey =
+  | 'globe'
+  | 'smartphone'
+  | 'cpu'
+  | 'layers'
+  | 'shopping-bag'
+  | 'calendar'
+  | 'code'
+  | 'rocket';
+
+export interface ServiceItem {
+  id: string;
+  code: string;
+  categoryId: CategoryId;
+  iconKey: ServiceIconKey;
+  title: string;
+  timeline: string;
+  description: string;
+  visible: boolean;
+}
+
 export interface CategoryBlueprint {
   id: CategoryId;
   code: string;
@@ -13,6 +34,75 @@ export interface CategoryBlueprint {
   shortName: string;
   timeline: string;
 }
+
+export const DEFAULT_SERVICE_CARDS: ServiceItem[] = [
+  {
+    id: 'track-showcase',
+    code: '01',
+    categoryId: 'showcase',
+    iconKey: 'globe',
+    title: 'Showcase & Corporate Websites',
+    timeline: '5–7 Days',
+    description:
+      'High-converting brand websites for agencies, firms, and consultants built for speed, SEO visibility, and reliable lead capture.',
+    visible: true,
+  },
+  {
+    id: 'track-mobile',
+    code: '02',
+    categoryId: 'mobile',
+    iconKey: 'smartphone',
+    title: 'Mobile Applications (iOS & Android)',
+    timeline: '14–25+ Days',
+    description:
+      'Cross-platform mobile apps with 60fps native navigation, real-time sync, push notifications, and full App Store & Play Store launch.',
+    visible: true,
+  },
+  {
+    id: 'track-saas',
+    code: '03',
+    categoryId: 'saas',
+    iconKey: 'cpu',
+    title: 'Custom Web Apps & SaaS',
+    timeline: '21–30+ Days',
+    description:
+      'Multi-tenant software platforms, client portals, and internal dashboards with role-based access control and subscription billing.',
+    visible: true,
+  },
+  {
+    id: 'track-cms',
+    code: '04',
+    categoryId: 'cms-portfolio',
+    iconKey: 'layers',
+    title: 'Dynamic CMS & Portfolios',
+    timeline: '7–10 Days',
+    description:
+      'Architects, studios, and media brands get a protected admin editor and instant content publishing without touching code.',
+    visible: true,
+  },
+  {
+    id: 'track-ecommerce',
+    code: '05',
+    categoryId: 'ecommerce',
+    iconKey: 'shopping-bag',
+    title: 'E-Commerce Storefronts',
+    timeline: '12–18 Days',
+    description:
+      'Full D2C & digital product stores with variant inventory, persistent carts, secure online checkout, and automated order receipts.',
+    visible: true,
+  },
+  {
+    id: 'track-booking',
+    code: '06',
+    categoryId: 'booking',
+    iconKey: 'calendar',
+    title: 'Booking & Service Portals',
+    timeline: '10–14 Days',
+    description:
+      'Real-time slot locking, calendar sync, automated email & WhatsApp reminders, and optional advance payments for clinics, salons, and coaches.',
+    visible: true,
+  },
+];
 
 export const CATEGORY_BLUEPRINTS: CategoryBlueprint[] = [
   {
@@ -70,21 +160,25 @@ const CATEGORY_ALIASES: Record<string, CategoryId> = {
   'booking & service portals': 'booking',
 };
 
-export function resolveCategoryBlueprint(value?: string): CategoryBlueprint {
+export function resolveCategoryBlueprint(
+  value?: string,
+  categories: CategoryBlueprint[] = CATEGORY_BLUEPRINTS
+): CategoryBlueprint {
+  const pool = categories.length > 0 ? categories : CATEGORY_BLUEPRINTS;
   if (!value) {
-    return CATEGORY_BLUEPRINTS[0];
+    return pool[0];
   }
 
   const normalized = value.trim().toLowerCase();
   const targetId = CATEGORY_ALIASES[normalized];
 
   return (
-    CATEGORY_BLUEPRINTS.find(
+    pool.find(
       (c) =>
         c.id === (targetId ?? normalized) ||
         c.name.toLowerCase() === normalized ||
         c.shortName.toLowerCase() === normalized
-    ) ?? CATEGORY_BLUEPRINTS[0]
+    ) ?? pool[0]
   );
 }
 

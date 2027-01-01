@@ -144,3 +144,99 @@
 .animate-site-reveal {
   animation: site-reveal 0.45s ease-out;
 }
+
+@keyframes hero-enter-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes scroll-progress-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes scroll-reveal-entry {
+  from {
+    opacity: 0.08;
+    transform: translate3d(0, 28px, 0) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes scroll-parallax-card {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, -22px, 0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .animate-hero-enter {
+    animation: hero-enter-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .scroll-progress-bar {
+    transform-origin: left center;
+    transform: scaleX(var(--scroll-progress, 0));
+  }
+
+  @supports (animation-timeline: scroll()) {
+    .scroll-progress-bar {
+      animation: scroll-progress-grow linear both;
+      animation-timeline: scroll(root block);
+    }
+
+    .scroll-parallax-card {
+      animation: scroll-parallax-card linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0px 680px;
+      will-change: transform;
+    }
+  }
+
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    .scroll-reveal {
+      animation: scroll-reveal-entry linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 85%;
+      will-change: transform, opacity;
+    }
+  }
+
+  .scroll-reveal-fallback {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0) scale(0.98);
+    transition:
+      opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform, opacity;
+  }
+
+  .scroll-reveal-fallback.is-revealed {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  ::view-transition-old(root) {
+    animation: 0.2s ease-out both site-reveal reverse;
+  }
+
+  ::view-transition-new(root) {
+    animation: 0.25s ease-out both site-reveal;
+  }
+}

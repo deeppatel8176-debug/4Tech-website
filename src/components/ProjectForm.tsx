@@ -1,8 +1,7 @@
 import { useState, useEffect, useRef, useId } from 'react';
 import { CheckCircle2, Send, Loader2, AlertCircle, ChevronDown, Check } from 'lucide-react';
-import { CATEGORY_BLUEPRINTS, resolveCategoryBlueprint } from '../data/blueprintData';
-
-const ENQUIRY_EMAIL = '4techsupport.222@gmail.com';
+import { resolveCategoryBlueprint } from '../data/blueprintData';
+import { recordProjectEnquiry, useSiteContent } from '../data/siteStore';
 
 interface ProjectFormProps {
   initialCategory?: string;
@@ -27,11 +26,15 @@ export function ProjectForm({
   const categoryButtonId = `${formId}-category-btn`;
   const briefId = `${formId}-brief`;
 
+  const { content } = useSiteContent();
+  const categories = content.categories;
+  const enquiryEmail = content.settings.enquiryEmail;
+
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [company, setCompany] = useState('');
   const [category, setCategory] = useState(
-    () => resolveCategoryBlueprint(initialCategory).name
+    () => resolveCategoryBlueprint(initialCategory, categories).name
   );
   const [prevSync, setPrevSync] = useState({ initialCategory, selectionSeq });
   if (
@@ -39,7 +42,7 @@ export function ProjectForm({
     prevSync.selectionSeq !== selectionSeq
   ) {
     setPrevSync({ initialCategory, selectionSeq });
-    setCategory(resolveCategoryBlueprint(initialCategory).name);
+    setCategory(resolveCategoryBlueprint(initialCategory, categories).name);
   }
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [brief, setBrief] = useState('');
@@ -65,7 +68,7 @@ export function ProjectForm({
     };
   }, []);
 
-  const selectedBlueprint = resolveCategoryBlueprint(category);
+  const selectedBlueprint = resolveCategoryBlueprint(category, categories);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -73,7 +76,7 @@ export function ProjectForm({
     setError(null);
 
     try {
-      const response = await fetch(`https://formsubmit.co/ajax/${ENQUIRY_EMAIL}`, {
+      const response = await fetch(`https://formsubmit.co/ajax/${enquiryEmail}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -96,10 +99,26 @@ export function ProjectForm({
         throw new Error('Failed to send enquiry');
       }
 
+      recordProjectEnquiry({
+        name,
+        email,
+        company: company || 'Not specified',
+        category,
+        brief,
+        delivery: 'sent',
+      });
       setSubmitted(true);
     } catch {
+      recordProjectEnquiry({
+        name,
+        email,
+        company: company || 'Not specified',
+        category,
+        brief,
+        delivery: 'failed',
+      });
       setError(
-        `Could not send automatically. Please email us directly at ${ENQUIRY_EMAIL}.`
+        `Could not send automatically. Please email us directly at ${enquiryEmail}.`
       );
     } finally {
       setSubmitting(false);
@@ -240,7 +259,7 @@ export function ProjectForm({
               aria-labelledby={categoryLabelId}
               className="shadow-4tech absolute right-0 left-0 z-30 mt-1.5 max-h-52 w-full overflow-y-auto rounded-lg border-2 border-neutral-950 bg-white py-1 dark:border-neutral-700 dark:bg-[#090B10]"
             >
-              {CATEGORY_BLUEPRINTS.map((c) => {
+              {categories.map((c) => {
                 const isSelected = c.name === category;
                 return (
                   <li key={c.id}>
@@ -305,7 +324,7 @@ export function ProjectForm({
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
             {error}{' '}
-            <a href={`mailto:${ENQUIRY_EMAIL}`} className="font-bold underline">
+            <a href={`mailto:${enquiryEmail}`} className="font-bold underline">
               Open Email App
             </a>
           </span>

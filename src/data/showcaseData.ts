@@ -11,6 +11,7 @@ export interface ShowcaseItem {
   description: string;
   metrics: string[];
   features: string[];
+  visible?: boolean;
 }
 
 export const SHOWCASE_FILTERS = ['All', 'SaaS', 'Portfolios', 'Websites'] as const;
