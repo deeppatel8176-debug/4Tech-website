@@ -309,3 +309,65 @@
     opacity: 0.7;
   }
 }
+
+/* Mobile Showcase Carousel (hidden scrollbar, native snap + view(inline) slide effect) */
+.showcase-mobile-track {
+  display: flex;
+  gap: 0.875rem;
+  overflow-x: auto;
+  overflow-anchor: none;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  touch-action: manipulation;
+  padding-inline: 6%;
+  scroll-padding-inline: 6%;
+}
+
+.showcase-mobile-track::-webkit-scrollbar {
+  display: none;
+}
+
+.showcase-mobile-track[data-single="true"] {
+  padding-inline: 0;
+  scroll-padding-inline: 0;
+}
+
+.showcase-mobile-slide {
+  flex: 0 0 88%;
+  scroll-snap-align: center;
+}
+
+.showcase-mobile-track[data-single="true"] .showcase-mobile-slide {
+  flex: 0 0 100%;
+}
+
+@keyframes showcase-slide-effect {
+  0% {
+    opacity: 0.45;
+    transform: scale(0.91) translate3d(0, 10px, 0);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    opacity: 0.45;
+    transform: scale(0.91) translate3d(0, 10px, 0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .showcase-mobile-track {
+    scroll-behavior: smooth;
+  }
+
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    .showcase-mobile-track:not([data-single="true"]) .showcase-mobile-slide {
+      animation: showcase-slide-effect auto linear both;
+      animation-timeline: view(inline);
+      will-change: transform, opacity;
+    }
+  }
+}
