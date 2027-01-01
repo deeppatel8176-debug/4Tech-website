@@ -1,6 +1,7 @@
 import { useState, useId } from 'react';
 import {
   Edit3,
+  Loader2,
   Plus,
   Save,
   Search,
@@ -16,15 +17,31 @@ import {
   type UserRole,
   type UserStatus,
 } from '../../data/siteStore';
-import { sha256Hex } from '../../utils/adminAuth';
+
+export interface CreateUserInput {
+  name: string;
+  email: string;
+  role: UserRole;
+  status: UserStatus;
+  password: string;
+}
+
+export interface UpdateUserInput {
+  id: string;
+  name?: string;
+  email?: string;
+  role?: UserRole;
+  status?: UserStatus;
+  password?: string;
+}
 
 interface UsersPanelProps {
   users: ManagedUser[];
   currentUserId: string;
   canManageUsers: boolean;
-  onAddUser: (user: ManagedUser) => void;
-  onUpdateUser: (id: string, patch: Partial<ManagedUser>) => void;
-  onDeleteUser: (id: string) => void;
+  onAddUser: (input: CreateUserInput) => Promise<void>;
+  onUpdateUser: (input: UpdateUserInput) => Promise<void>;
+  onDeleteUser: (id: string) => Promise<void>;
 }
 
 const ROLE_FILTERS: ('All' | UserRole)[] = [
@@ -50,7 +67,10 @@ export function UsersPanel({
   const [creating, setCreating] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [savingForm, setSavingForm] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -84,7 +104,7 @@ export function UsersPanel({
     setFormError(null);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanName = name.trim();
     const cleanEmail = email.trim().toLowerCase();
@@ -103,44 +123,79 @@ export function UsersPanel({
       return;
     }
 
-    if (creating) {
-      if (password.length < 8) {
-        setFormError('Password must be at least 8 characters.');
-        return;
-      }
-      onAddUser({
-        id: `usr-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
-        name: cleanName,
-        email: cleanEmail,
-        role,
-        status,
-        passwordHash: sha256Hex(password),
-        createdAt: new Date().toISOString(),
-        lastLoginAt: null,
-      });
-      setCreating(false);
-      resetForm();
+    if (creating && password.length < 8) {
+      setFormError('Password must be at least 8 characters.');
       return;
     }
 
-    if (editingId) {
-      const target = users.find((u) => u.id === editingId);
-      const patch: Partial<ManagedUser> = {
-        name: cleanName,
-        email: target?.isPrimary ? target.email : cleanEmail,
-        role: target?.isPrimary ? 'Super Admin' : role,
-        status: target?.isPrimary ? 'Active' : status,
-      };
-      if (password.length > 0) {
-        if (password.length < 8) {
-          setFormError('New password must be at least 8 characters.');
-          return;
-        }
-        patch.passwordHash = sha256Hex(password);
+    if (editingId && password.length > 0 && password.length < 8) {
+      setFormError('New password must be at least 8 characters.');
+      return;
+    }
+
+    setSavingForm(true);
+    setFormError(null);
+    try {
+      if (creating) {
+        await onAddUser({
+          name: cleanName,
+          email: cleanEmail,
+          role,
+          status,
+          password,
+        });
+        setCreating(false);
+        resetForm();
+      } else if (editingId) {
+        const target = users.find((u) => u.id === editingId);
+        await onUpdateUser({
+          id: editingId,
+          name: cleanName,
+          email: target?.isPrimary ? target.email : cleanEmail,
+          role: target?.isPrimary ? 'Super Admin' : role,
+          status: target?.isPrimary ? 'Active' : status,
+          ...(password ? { password } : {}),
+        });
+        setEditingId(null);
+        resetForm();
       }
-      onUpdateUser(editingId, patch);
-      setEditingId(null);
-      resetForm();
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Unable to save user.');
+    } finally {
+      setSavingForm(false);
+    }
+  };
+
+  const handleToggleStatus = async (user: ManagedUser) => {
+    setBusyId(user.id);
+    setActionError(null);
+    try {
+      await onUpdateUser({
+        id: user.id,
+        status: user.status === 'Active' ? 'Suspended' : 'Active',
+      });
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : 'Unable to update user status.'
+      );
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    setBusyId(id);
+    setActionError(null);
+    try {
+      await onDeleteUser(id);
+      setDeleteConfirmId(null);
+      if (editingId === id) setEditingId(null);
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : 'Unable to remove user.'
+      );
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -171,7 +226,7 @@ export function UsersPanel({
         <div>
           <h2 className="font-display text-2xl font-bold">User Management</h2>
           <p className="text-sm text-neutral-600 dark:text-neutral-400">
-            Manage admin and team accounts ({activeCount} active, {suspendedCount} suspended). Active accounts can sign in at /system-access.
+            Manage Supabase Auth admin and team accounts ({activeCount} active, {suspendedCount} suspended).
           </p>
         </div>
 
@@ -193,6 +248,15 @@ export function UsersPanel({
           <span>
             Only Super Admin accounts can create, suspend, or delete users.
           </span>
+        </div>
+      )}
+
+      {actionError && (
+        <div
+          role="alert"
+          className="rounded-xl border-2 border-red-600 bg-red-50 px-4 py-3 font-mono text-xs font-bold text-red-700 dark:bg-red-950/30 dark:text-red-300"
+        >
+          {actionError}
         </div>
       )}
 
@@ -301,9 +365,14 @@ export function UsersPanel({
           <div className="mt-5 flex justify-end">
             <button
               type="submit"
-              className="shadow-4tech shadow-4tech-hover inline-flex cursor-pointer items-center gap-2 rounded-xl border-2 border-neutral-950 bg-[#1638FF] px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-white dark:border-white/80"
+              disabled={savingForm}
+              className="shadow-4tech shadow-4tech-hover inline-flex cursor-pointer items-center gap-2 rounded-xl border-2 border-neutral-950 bg-[#1638FF] px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-white disabled:opacity-70 dark:border-white/80"
             >
-              <Save className="h-4 w-4" />
+              {savingForm ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Save className="h-4 w-4" />
+              )}
               {creating ? 'Create User' : 'Save User'}
             </button>
           </div>
@@ -387,6 +456,7 @@ export function UsersPanel({
                 ) : (
                   filteredUsers.map((u) => {
                     const isCurrent = u.id === currentUserId;
+                    const isBusy = busyId === u.id;
                     return (
                       <tr
                         key={u.id}
@@ -445,8 +515,9 @@ export function UsersPanel({
                             <div className="flex flex-wrap justify-end gap-1.5">
                               <button
                                 type="button"
+                                disabled={isBusy}
                                 onClick={() => startEdit(u)}
-                                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border-2 border-neutral-950 bg-white px-2.5 py-1 font-mono text-[11px] font-bold uppercase dark:border-neutral-700 dark:bg-[#090B10]"
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border-2 border-neutral-950 bg-white px-2.5 py-1 font-mono text-[11px] font-bold uppercase disabled:opacity-60 dark:border-neutral-700 dark:bg-[#090B10]"
                               >
                                 <Edit3 className="h-3 w-3" />
                                 Edit
@@ -455,15 +526,9 @@ export function UsersPanel({
                               {!u.isPrimary && (
                                 <button
                                   type="button"
-                                  onClick={() =>
-                                    onUpdateUser(u.id, {
-                                      status:
-                                        u.status === 'Active'
-                                          ? 'Suspended'
-                                          : 'Active',
-                                    })
-                                  }
-                                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border-2 border-neutral-950 bg-white px-2.5 py-1 font-mono text-[11px] font-bold uppercase dark:border-neutral-700 dark:bg-[#090B10]"
+                                  disabled={isBusy}
+                                  onClick={() => void handleToggleStatus(u)}
+                                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border-2 border-neutral-950 bg-white px-2.5 py-1 font-mono text-[11px] font-bold uppercase disabled:opacity-60 dark:border-neutral-700 dark:bg-[#090B10]"
                                 >
                                   {u.status === 'Active' ? (
                                     <>
@@ -484,12 +549,9 @@ export function UsersPanel({
                                   <>
                                     <button
                                       type="button"
-                                      onClick={() => {
-                                        onDeleteUser(u.id);
-                                        setDeleteConfirmId(null);
-                                        if (editingId === u.id) setEditingId(null);
-                                      }}
-                                      className="cursor-pointer rounded-lg border-2 border-red-600 bg-red-600 px-2.5 py-1 font-mono text-[11px] font-bold uppercase text-white"
+                                      disabled={isBusy}
+                                      onClick={() => void handleDelete(u.id)}
+                                      className="cursor-pointer rounded-lg border-2 border-red-600 bg-red-600 px-2.5 py-1 font-mono text-[11px] font-bold uppercase text-white disabled:opacity-60"
                                     >
                                       Confirm
                                     </button>
@@ -504,9 +566,10 @@ export function UsersPanel({
                                 ) : (
                                   <button
                                     type="button"
+                                    disabled={isBusy}
                                     onClick={() => setDeleteConfirmId(u.id)}
                                     aria-label={`Delete user ${u.email}`}
-                                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg border-2 border-red-600/70 px-2 py-1 font-mono text-[11px] font-bold uppercase text-red-600 dark:text-red-400"
+                                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg border-2 border-red-600/70 px-2 py-1 font-mono text-[11px] font-bold uppercase text-red-600 disabled:opacity-60 dark:text-red-400"
                                   >
                                     <Trash2 className="h-3 w-3" />
                                   </button>

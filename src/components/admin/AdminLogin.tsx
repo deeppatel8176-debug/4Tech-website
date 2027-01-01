@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   Eye,
   EyeOff,
+  Loader2,
   Lock,
   Moon,
   ShieldAlert,
@@ -11,14 +12,12 @@ import {
 import { Logo } from '../Logo';
 import { ScrollProgressBar } from '../ScrollProgressBar';
 import {
-  authenticateAdmin,
+  signInWithSupabase,
   type AdminSessionUser,
-  type AuthCandidate,
 } from '../../utils/adminAuth';
 
 interface AdminLoginProps {
   theme: 'light' | 'dark';
-  users: AuthCandidate[];
   onToggleTheme: () => void;
   onAuthenticated: (user: AdminSessionUser) => void;
   onExitAdmin: () => void;
@@ -26,7 +25,6 @@ interface AdminLoginProps {
 
 export function AdminLogin({
   theme,
-  users,
   onToggleTheme,
   onAuthenticated,
   onExitAdmin,
@@ -38,6 +36,7 @@ export function AdminLogin({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [lockoutUntil, setLockoutUntil] = useState<number>(0);
@@ -45,7 +44,7 @@ export function AdminLogin({
   const MAX_ATTEMPTS = 5;
   const LOCKOUT_MS = 30_000;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const now = Date.now();
     if (lockoutUntil > now) {
@@ -54,28 +53,32 @@ export function AdminLogin({
       return;
     }
 
-    const result = authenticateAdmin(email, password, users);
-    if (result.ok) {
-      setError(null);
-      setFailedAttempts(0);
-      setLockoutUntil(0);
-      onAuthenticated(result.user);
-      return;
-    }
+    setSubmitting(true);
+    setError(null);
 
-    const nextAttempts = failedAttempts + 1;
-    if (nextAttempts >= MAX_ATTEMPTS) {
-      setFailedAttempts(0);
-      setLockoutUntil(now + LOCKOUT_MS);
-      setError('Too many failed attempts. Sign in locked for 30 seconds.');
-      return;
+    try {
+      const result = await signInWithSupabase(email, password);
+      if (result.ok) {
+        setFailedAttempts(0);
+        setLockoutUntil(0);
+        onAuthenticated(result.user);
+        return;
+      }
+
+      const nextAttempts = failedAttempts + 1;
+      if (nextAttempts >= MAX_ATTEMPTS) {
+        setFailedAttempts(0);
+        setLockoutUntil(now + LOCKOUT_MS);
+        setError('Too many failed attempts. Sign in locked for 30 seconds.');
+        return;
+      }
+      setFailedAttempts(nextAttempts);
+      setError(result.message);
+    } catch {
+      setError('Unable to reach authentication service. Please retry.');
+    } finally {
+      setSubmitting(false);
     }
-    setFailedAttempts(nextAttempts);
-    setError(
-      result.reason === 'suspended'
-        ? 'This account is suspended. Contact the Super Admin.'
-        : 'Invalid admin username or password.'
-    );
   };
 
   const inputClass =
@@ -128,7 +131,7 @@ export function AdminLogin({
               4 TECH Admin Sign In
             </h1>
             <p className="mt-1 text-xs leading-relaxed text-neutral-600 dark:text-neutral-400 sm:text-sm">
-              Sign in to manage showcase builds, engineering tracks, site copy, and enquiries.
+              Sign in with Supabase Auth to manage showcase builds, tracks, traffic, users, and enquiries.
             </p>
           </div>
 
@@ -216,10 +219,20 @@ export function AdminLogin({
 
             <button
               type="submit"
-              className="shadow-4tech shadow-4tech-hover inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-neutral-950 bg-[#1638FF] px-6 py-3 font-mono text-xs font-bold uppercase tracking-wider text-white dark:border-white/80 sm:text-sm"
+              disabled={submitting}
+              className="shadow-4tech shadow-4tech-hover inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-neutral-950 bg-[#1638FF] px-6 py-3 font-mono text-xs font-bold uppercase tracking-wider text-white disabled:cursor-not-allowed disabled:opacity-70 dark:border-white/80 sm:text-sm"
             >
-              <Lock className="h-4 w-4" />
-              Sign In to Admin
+              {submitting ? (
+                <>
+                  Signing In...
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                </>
+              ) : (
+                <>
+                  <Lock className="h-4 w-4" />
+                  Sign In to Admin
+                </>
+              )}
             </button>
           </form>
         </div>

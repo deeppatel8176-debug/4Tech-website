@@ -105,24 +105,32 @@ export function ProjectForm({
         throw new Error('Failed to send enquiry');
       }
 
-      recordProjectEnquiry({
-        name,
-        email,
-        company: company || 'Not specified',
-        category,
-        brief,
-        delivery: 'sent',
-      });
+      try {
+        await recordProjectEnquiry({
+          name,
+          email,
+          company: company || 'Not specified',
+          category,
+          brief,
+          delivery: 'sent',
+        });
+      } catch {
+        // Non-blocking telemetry/storage fallback
+      }
       setSubmitted(true);
     } catch {
-      recordProjectEnquiry({
-        name,
-        email,
-        company: company || 'Not specified',
-        category,
-        brief,
-        delivery: 'failed',
-      });
+      try {
+        await recordProjectEnquiry({
+          name,
+          email,
+          company: company || 'Not specified',
+          category,
+          brief,
+          delivery: 'failed',
+        });
+      } catch {
+        // Non-blocking telemetry/storage fallback
+      }
       setError(
         `Could not send automatically. Please email us directly at ${enquiryEmail}.`
       );

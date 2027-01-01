@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import {
+  AlertCircle,
   ArrowUpRight,
   BarChart3,
   Check,
@@ -10,6 +11,7 @@ import {
   FileText,
   Inbox,
   Layers,
+  Loader2,
   LogOut,
   Moon,
   Plus,
@@ -25,7 +27,11 @@ import { ScrollProgressBar } from '../components/ScrollProgressBar';
 import { ScrollReveal } from '../components/ScrollReveal';
 import { AdminLogin } from '../components/admin/AdminLogin';
 import { TrafficPanel } from '../components/admin/TrafficPanel';
-import { UsersPanel } from '../components/admin/UsersPanel';
+import {
+  UsersPanel,
+  type CreateUserInput,
+  type UpdateUserInput,
+} from '../components/admin/UsersPanel';
 import {
   type CategoryBlueprint,
   type CategoryId,
@@ -34,16 +40,27 @@ import {
 } from '../data/blueprintData';
 import { type ShowcaseItem } from '../data/showcaseData';
 import {
-  createDefaultTraffic,
-  recordUserLogin,
-  type ManagedUser,
+  clearTrafficEventsInSupabase,
+  invokeAdminUserAction,
+  removeEngineeringTrack,
+  removeProjectEnquiry,
+  removeShowcaseProject,
+  resetSiteDefaultsInSupabase,
+  saveSettingsAndCategories,
+  setEngineeringTrackVisibility,
+  setProjectEnquiryStatus,
+  setShowcaseProjectVisibility,
   type ProjectEnquiry,
   type SiteSettings,
+  upsertEngineeringTrack,
+  upsertShowcaseProject,
+  useAdminOperations,
   useSiteContent,
 } from '../data/siteStore';
+import { supabase } from '../lib/supabase';
 import {
-  getAdminSession,
-  setAdminSession,
+  getActiveAdminSession,
+  signOutAdmin,
   type AdminSessionUser,
 } from '../utils/adminAuth';
 
@@ -109,12 +126,17 @@ export function AdminPage({
   onToggleTheme,
   onExitAdmin,
 }: AdminPageProps) {
-  const [session, setSession] = useState<AdminSessionUser | null>(() =>
-    getAdminSession()
+  const [session, setSession] = useState<AdminSessionUser | null>(null);
+  const [checkingAuth, setCheckingAuth] = useState(true);
+  const { content, refresh: refreshPublic } = useSiteContent();
+  const { enquiries, traffic, users, refreshAdminData } = useAdminOperations(
+    Boolean(session)
   );
-  const { content, updateContent, resetDefaults } = useSiteContent();
   const [activeTab, setActiveTab] = useState<AdminTab>('traffic');
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{
+    message: string;
+    isError?: boolean;
+  } | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
 
   // Showcase editor state
@@ -153,6 +175,46 @@ export function AdminPage({
   }
 
   useEffect(() => {
+    let mounted = true;
+
+    const syncSession = async () => {
+      try {
+        const active = await getActiveAdminSession();
+        if (mounted) {
+          setSession(active);
+        }
+      } finally {
+        if (mounted) {
+          setCheckingAuth(false);
+        }
+      }
+    };
+
+    void syncSession();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') {
+        if (mounted) setSession(null);
+        return;
+      }
+      if (
+        event === 'SIGNED_IN' ||
+        event === 'TOKEN_REFRESHED' ||
+        event === 'USER_UPDATED'
+      ) {
+        void syncSession();
+      }
+    });
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
     const prevTitle = document.title;
     document.title = '4 TECH — Admin Console';
 
@@ -169,23 +231,37 @@ export function AdminPage({
 
   useEffect(() => {
     if (!toast) return;
-    const timer = window.setTimeout(() => setToast(null), 2800);
+    const timer = window.setTimeout(() => setToast(null), 3400);
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  const notifySaved = (msg: string) => {
-    setToast(msg);
+  const notifySaved = (message: string) => {
+    setToast({ message });
   };
+
+  const notifyError = (err: unknown, fallback: string) => {
+    const message =
+      err instanceof Error && err.message ? err.message : fallback;
+    setToast({ message, isError: true });
+  };
+
+  if (checkingAuth) {
+    return (
+      <div className="bg-blueprint-grid flex min-h-screen items-center justify-center bg-white px-4 text-neutral-950 dark:bg-[#090B10] dark:text-neutral-100">
+        <div className="shadow-4tech-lg flex items-center gap-3 rounded-2xl border-2 border-neutral-950 bg-white px-6 py-5 font-mono text-xs font-bold uppercase tracking-wider dark:border-neutral-700 dark:bg-[#111520]">
+          <Loader2 className="h-4 w-4 animate-spin text-[#1638FF] dark:text-[#7C93FF]" />
+          <span>Verifying Supabase Admin Session...</span>
+        </div>
+      </div>
+    );
+  }
 
   if (!session) {
     return (
       <AdminLogin
         theme={theme}
-        users={content.users}
         onToggleTheme={onToggleTheme}
         onAuthenticated={(user) => {
-          setAdminSession(user);
-          recordUserLogin(user.id);
           setSession(user);
         }}
         onExitAdmin={onExitAdmin}
@@ -197,8 +273,8 @@ export function AdminPage({
   const canEditContent =
     session.role === 'Super Admin' || session.role === 'Editor';
 
-  const handleSignOut = () => {
-    setAdminSession(null);
+  const handleSignOut = async () => {
+    await signOutAdmin();
     setSession(null);
   };
 
@@ -237,7 +313,7 @@ export function AdminPage({
     setFeaturesInput(item.features.join(', '));
   };
 
-  const saveShowcaseForm = (e: React.FormEvent) => {
+  const saveShowcaseForm = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleaned: Omit<ShowcaseItem, 'id'> = {
       ...showcaseDraft,
@@ -252,44 +328,50 @@ export function AdminPage({
       features: parseCsvList(featuresInput),
     };
 
-    if (creatingShowcase) {
-      const id = `proj-${Date.now().toString(36)}`;
-      updateContent((prev) => ({
-        ...prev,
-        showcaseItems: [...prev.showcaseItems, { id, ...cleaned }],
-      }));
-      setCreatingShowcase(false);
-      notifySaved('Showcase project added to live user page.');
-    } else if (editingShowcaseId) {
-      updateContent((prev) => ({
-        ...prev,
-        showcaseItems: prev.showcaseItems.map((it) =>
-          it.id === editingShowcaseId ? { id: it.id, ...cleaned } : it
-        ),
-      }));
-      setEditingShowcaseId(null);
-      notifySaved('Showcase project updated.');
+    try {
+      if (creatingShowcase) {
+        const id = `proj-${Date.now().toString(36)}`;
+        await upsertShowcaseProject(
+          { id, ...cleaned },
+          true,
+          content.showcaseItems.length + 1
+        );
+        await refreshPublic();
+        setCreatingShowcase(false);
+        notifySaved('Showcase project added to live user page.');
+      } else if (editingShowcaseId) {
+        await upsertShowcaseProject({ id: editingShowcaseId, ...cleaned }, false);
+        await refreshPublic();
+        setEditingShowcaseId(null);
+        notifySaved('Showcase project updated.');
+      }
+    } catch (err) {
+      notifyError(err, 'Unable to save showcase project.');
     }
   };
 
-  const toggleShowcaseVisibility = (id: string) => {
-    updateContent((prev) => ({
-      ...prev,
-      showcaseItems: prev.showcaseItems.map((it) =>
-        it.id === id ? { ...it, visible: !(it.visible ?? true) } : it
-      ),
-    }));
-    notifySaved('Showcase visibility updated.');
+  const toggleShowcaseVisibility = async (id: string) => {
+    const target = content.showcaseItems.find((it) => it.id === id);
+    if (!target) return;
+    try {
+      await setShowcaseProjectVisibility(id, !(target.visible ?? true));
+      await refreshPublic();
+      notifySaved('Showcase visibility updated.');
+    } catch (err) {
+      notifyError(err, 'Unable to update showcase visibility.');
+    }
   };
 
-  const deleteShowcaseItem = (id: string) => {
-    updateContent((prev) => ({
-      ...prev,
-      showcaseItems: prev.showcaseItems.filter((it) => it.id !== id),
-    }));
-    setDeleteConfirmId(null);
-    if (editingShowcaseId === id) setEditingShowcaseId(null);
-    notifySaved('Showcase project removed.');
+  const deleteShowcaseItem = async (id: string) => {
+    try {
+      await removeShowcaseProject(id);
+      await refreshPublic();
+      setDeleteConfirmId(null);
+      if (editingShowcaseId === id) setEditingShowcaseId(null);
+      notifySaved('Showcase project removed.');
+    } catch (err) {
+      notifyError(err, 'Unable to remove showcase project.');
+    }
   };
 
   // --- Engineering Track Handlers ---
@@ -314,7 +396,7 @@ export function AdminPage({
     });
   };
 
-  const saveServiceForm = (e: React.FormEvent) => {
+  const saveServiceForm = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleaned: Omit<ServiceItem, 'id'> = {
       ...serviceDraft,
@@ -324,120 +406,137 @@ export function AdminPage({
       description: serviceDraft.description.trim(),
     };
 
-    if (creatingService) {
-      const id = `track-${Date.now().toString(36)}`;
-      updateContent((prev) => ({
-        ...prev,
-        services: [...prev.services, { id, ...cleaned }],
-      }));
-      setCreatingService(false);
-      notifySaved('Engineering track added.');
-    } else if (editingServiceId) {
-      updateContent((prev) => ({
-        ...prev,
-        services: prev.services.map((s) =>
-          s.id === editingServiceId ? { id: s.id, ...cleaned } : s
-        ),
-      }));
-      setEditingServiceId(null);
-      notifySaved('Engineering track updated.');
+    try {
+      if (creatingService) {
+        const id = `track-${Date.now().toString(36)}`;
+        await upsertEngineeringTrack(
+          { id, ...cleaned },
+          true,
+          content.services.length + 1
+        );
+        await refreshPublic();
+        setCreatingService(false);
+        notifySaved('Engineering track added.');
+      } else if (editingServiceId) {
+        await upsertEngineeringTrack({ id: editingServiceId, ...cleaned }, false);
+        await refreshPublic();
+        setEditingServiceId(null);
+        notifySaved('Engineering track updated.');
+      }
+    } catch (err) {
+      notifyError(err, 'Unable to save engineering track.');
     }
   };
 
-  const toggleServiceVisibility = (id: string) => {
-    updateContent((prev) => ({
-      ...prev,
-      services: prev.services.map((s) =>
-        s.id === id ? { ...s, visible: !s.visible } : s
-      ),
-    }));
-    notifySaved('Track visibility updated.');
+  const toggleServiceVisibility = async (id: string) => {
+    const target = content.services.find((s) => s.id === id);
+    if (!target) return;
+    try {
+      await setEngineeringTrackVisibility(id, !target.visible);
+      await refreshPublic();
+      notifySaved('Track visibility updated.');
+    } catch (err) {
+      notifyError(err, 'Unable to update track visibility.');
+    }
   };
 
-  const deleteServiceItem = (id: string) => {
+  const deleteServiceItem = async (id: string) => {
     if (content.services.length <= 1) {
       notifySaved('At least one engineering track must remain.');
       return;
     }
-    updateContent((prev) => ({
-      ...prev,
-      services: prev.services.filter((s) => s.id !== id),
-    }));
-    setDeleteConfirmId(null);
-    if (editingServiceId === id) setEditingServiceId(null);
-    notifySaved('Engineering track deleted.');
+    try {
+      await removeEngineeringTrack(id);
+      await refreshPublic();
+      setDeleteConfirmId(null);
+      if (editingServiceId === id) setEditingServiceId(null);
+      notifySaved('Engineering track deleted.');
+    } catch (err) {
+      notifyError(err, 'Unable to delete engineering track.');
+    }
   };
 
   // --- Copy & Categories Handler ---
-  const saveCopyAndCategories = (e: React.FormEvent) => {
+  const saveCopyAndCategories = async (e: React.FormEvent) => {
     e.preventDefault();
-    updateContent((prev) => ({
-      ...prev,
-      settings: { ...settingsDraft },
-      categories: categoriesDraft.map((c) => ({ ...c })),
-    }));
-    notifySaved('Site copy, contact email, and categories updated.');
+    try {
+      await saveSettingsAndCategories(settingsDraft, categoriesDraft);
+      await refreshPublic();
+      notifySaved('Site copy, contact email, and categories updated.');
+    } catch (err) {
+      notifyError(err, 'Unable to save site copy and categories.');
+    }
   };
 
   // --- Enquiry Handlers ---
-  const updateEnquiryStatus = (id: string, status: ProjectEnquiry['status']) => {
-    updateContent((prev) => ({
-      ...prev,
-      enquiries: prev.enquiries.map((enq) =>
-        enq.id === id ? { ...enq, status } : enq
-      ),
-    }));
-    notifySaved('Enquiry status updated.');
+  const updateEnquiryStatus = async (
+    id: string,
+    status: ProjectEnquiry['status']
+  ) => {
+    try {
+      await setProjectEnquiryStatus(id, status);
+      await refreshAdminData();
+      notifySaved('Enquiry status updated.');
+    } catch (err) {
+      notifyError(err, 'Unable to update enquiry status.');
+    }
   };
 
-  const deleteEnquiry = (id: string) => {
-    updateContent((prev) => ({
-      ...prev,
-      enquiries: prev.enquiries.filter((enq) => enq.id !== id),
-    }));
-    notifySaved('Enquiry removed.');
+  const deleteEnquiry = async (id: string) => {
+    try {
+      await removeProjectEnquiry(id);
+      await refreshAdminData();
+      notifySaved('Enquiry removed.');
+    } catch (err) {
+      notifyError(err, 'Unable to remove enquiry.');
+    }
   };
 
-  const newEnquiryCount = content.enquiries.filter((e) => e.status === 'new').length;
+  const newEnquiryCount = enquiries.filter((e) => e.status === 'new').length;
   const visibleShowcaseCount = content.showcaseItems.filter(
     (item) => item.visible ?? true
   ).length;
   const visibleServiceCount = content.services.filter((s) => s.visible).length;
-  const activeUsersCount = content.users.filter((u) => u.status === 'Active').length;
+  const activeUsersCount = users.filter((u) => u.status === 'Active').length;
 
-  const handleClearTraffic = () => {
+  const handleClearTraffic = async () => {
     if (!isSuperAdmin) return;
-    updateContent((prev) => ({
-      ...prev,
-      traffic: createDefaultTraffic(),
-    }));
-    notifySaved('Site visitor traffic counters cleared.');
+    try {
+      await clearTrafficEventsInSupabase();
+      await refreshAdminData();
+      notifySaved('Site visitor traffic counters cleared.');
+    } catch (err) {
+      notifyError(err, 'Unable to clear visitor traffic.');
+    }
   };
 
-  const handleAddUser = (newUser: ManagedUser) => {
+  const handleAddUser = async (input: CreateUserInput) => {
     if (!isSuperAdmin) return;
-    updateContent((prev) => ({
-      ...prev,
-      users: [...prev.users, newUser],
-    }));
-    notifySaved(`User ${newUser.email} added.`);
+    await invokeAdminUserAction({
+      action: 'create',
+      ...input,
+    });
+    await refreshAdminData();
+    notifySaved(`User ${input.email} added.`);
   };
 
-  const handleUpdateUser = (id: string, patch: Partial<ManagedUser>) => {
+  const handleUpdateUser = async (input: UpdateUserInput) => {
     if (!isSuperAdmin) return;
-    updateContent((prev) => ({
-      ...prev,
-      users: prev.users.map((u) => (u.id === id ? { ...u, ...patch } : u)),
-    }));
+    await invokeAdminUserAction({
+      action: 'update',
+      ...input,
+    });
+    await refreshAdminData();
     notifySaved('User account updated.');
   };
 
-  const handleDeleteUser = (id: string) => {
+  const handleDeleteUser = async (id: string) => {
     if (!isSuperAdmin) return;
-    updateContent((prev) => ({
-      ...prev,
-      users: prev.users.filter((u) => u.id !== id || u.isPrimary),
-    }));
+    await invokeAdminUserAction({
+      action: 'delete',
+      id,
+    });
+    await refreshAdminData();
     notifySaved('User removed.');
   };
 
@@ -495,14 +594,19 @@ export function AdminPage({
                   </span>
                   <button
                     type="button"
-                    onClick={() => {
-                      resetDefaults();
-                      setConfirmReset(false);
-                      setEditingShowcaseId(null);
-                      setCreatingShowcase(false);
-                      setEditingServiceId(null);
-                      setCreatingService(false);
-                      notifySaved('Restored default site copy, services, and showcase.');
+                    onClick={async () => {
+                      try {
+                        await resetSiteDefaultsInSupabase();
+                        await refreshPublic();
+                        setConfirmReset(false);
+                        setEditingShowcaseId(null);
+                        setCreatingShowcase(false);
+                        setEditingServiceId(null);
+                        setCreatingService(false);
+                        notifySaved('Restored default site copy, services, and showcase.');
+                      } catch (err) {
+                        notifyError(err, 'Unable to restore site defaults.');
+                      }
                     }}
                     className="cursor-pointer rounded bg-red-600 px-2 py-0.5 font-mono text-[11px] font-bold text-white"
                   >
@@ -563,10 +667,16 @@ export function AdminPage({
             {toast && (
               <div
                 role="status"
-                className="shadow-4tech inline-flex items-center gap-2 rounded-xl border-2 border-neutral-950 bg-[#1638FF] px-4 py-2.5 font-mono text-xs font-bold text-white dark:border-white/80"
+                className={`shadow-4tech inline-flex items-center gap-2 rounded-xl border-2 border-neutral-950 px-4 py-2.5 font-mono text-xs font-bold text-white dark:border-white/80 ${
+                  toast.isError ? 'bg-red-600' : 'bg-[#1638FF]'
+                }`}
               >
-                <Check className="h-4 w-4 shrink-0" />
-                <span>{toast}</span>
+                {toast.isError ? (
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                ) : (
+                  <Check className="h-4 w-4 shrink-0" />
+                )}
+                <span>{toast.message}</span>
               </div>
             )}
           </div>
@@ -578,9 +688,9 @@ export function AdminPage({
                 Visitor Traffic
               </div>
               <div className="mt-1 font-display text-2xl font-bold">
-                {content.traffic.totalViews} Views{' '}
+                {traffic.totalViews} Views{' '}
                 <span className="font-mono text-xs font-semibold text-neutral-500 dark:text-neutral-400">
-                  ({content.traffic.uniqueVisitors.length} unique)
+                  ({traffic.uniqueVisitors.length} unique)
                 </span>
               </div>
             </div>
@@ -597,7 +707,7 @@ export function AdminPage({
                 Managed Users
               </div>
               <div className="mt-1 font-display text-2xl font-bold">
-                {activeUsersCount} / {content.users.length} Active
+                {activeUsersCount} / {users.length} Active
               </div>
             </div>
             <div className="animate-hero-enter shadow-4tech rounded-xl border-2 border-neutral-950 bg-white p-4 dark:border-neutral-700 dark:bg-[#111520]">
@@ -605,7 +715,7 @@ export function AdminPage({
                 Captured Enquiries
               </div>
               <div className="mt-1 font-display text-2xl font-bold">
-                {content.enquiries.length}{' '}
+                {enquiries.length}{' '}
                 <span className="font-mono text-xs font-semibold text-neutral-500 dark:text-neutral-400">
                   ({newEnquiryCount} new)
                 </span>
@@ -632,7 +742,7 @@ export function AdminPage({
           {(
             [
               { id: 'traffic', label: 'Visitor Traffic', icon: BarChart3 },
-              { id: 'users', label: `Users (${content.users.length})`, icon: Users },
+              { id: 'users', label: `Users (${users.length})`, icon: Users },
               { id: 'showcase', label: 'Showcase Projects', icon: Layers },
               { id: 'services', label: 'What We Engineer', icon: Cpu },
               { id: 'copy', label: 'Page Copy & Categories', icon: FileText },
@@ -672,8 +782,8 @@ export function AdminPage({
         {/* TAB: VISITOR TRAFFIC */}
         {activeTab === 'traffic' && (
           <TrafficPanel
-            traffic={content.traffic}
-            enquiryCount={content.enquiries.length}
+            traffic={traffic}
+            enquiryCount={enquiries.length}
             canClear={isSuperAdmin}
             onClearTraffic={handleClearTraffic}
           />
@@ -682,7 +792,7 @@ export function AdminPage({
         {/* TAB: USER MANAGEMENT */}
         {activeTab === 'users' && (
           <UsersPanel
-            users={content.users}
+            users={users}
             currentUserId={session.id}
             canManageUsers={isSuperAdmin}
             onAddUser={handleAddUser}
@@ -1396,11 +1506,11 @@ export function AdminPage({
                 Submitted Project Enquiries
               </h2>
               <p className="text-sm text-neutral-600 dark:text-neutral-400">
-                Project inquiries submitted from the modal or contact form on this browser.
+                Project inquiries submitted from the modal or contact form and stored in Supabase.
               </p>
             </div>
 
-            {content.enquiries.length === 0 ? (
+            {enquiries.length === 0 ? (
               <div className="shadow-4tech rounded-2xl border-2 border-neutral-950 bg-[#F7F9FF] p-10 text-center dark:border-neutral-700 dark:bg-[#111520]">
                 <Inbox className="mx-auto h-10 w-10 text-[#1638FF] dark:text-[#7C93FF]" />
                 <h3 className="mt-3 font-display text-lg font-bold">
@@ -1412,7 +1522,7 @@ export function AdminPage({
               </div>
             ) : (
               <div className="space-y-4">
-                {content.enquiries.map((enq, idx) => (
+                {enquiries.map((enq, idx) => (
                   <ScrollReveal key={enq.id} delayMs={idx * 35}>
                     <div className="shadow-4tech rounded-2xl border-2 border-neutral-950 bg-white p-5 dark:border-neutral-700 dark:bg-[#111520]">
                       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-neutral-200 pb-3 dark:border-neutral-800">

@@ -21,7 +21,7 @@ interface TrafficPanelProps {
   traffic: TrafficState;
   enquiryCount: number;
   canClear: boolean;
-  onClearTraffic: () => void;
+  onClearTraffic: () => Promise<void> | void;
 }
 
 const EVENT_LABELS: Record<VisitorEventType, string> = {
@@ -93,7 +93,7 @@ export function TrafficPanel({
             Site Visitor Traffic &amp; Engagement
           </h2>
           <p className="text-sm text-neutral-600 dark:text-neutral-400">
-            Real visits, device mix, referral sources, and CTA interactions recorded from the public user page in this browser.
+            Real visits, device mix, referral sources, and CTA interactions recorded in Supabase across public sessions.
           </p>
         </div>
 
@@ -106,7 +106,7 @@ export function TrafficPanel({
               <button
                 type="button"
                 onClick={() => {
-                  onClearTraffic();
+                  void onClearTraffic();
                   setConfirmClear(false);
                 }}
                 className="cursor-pointer rounded-lg bg-red-600 px-2.5 py-1 font-mono text-xs font-bold text-white"

@@ -1,16 +1,15 @@
 import { useState, useEffect, useCallback } from 'react';
+import { supabase } from '../lib/supabase';
 import {
   CATEGORY_BLUEPRINTS,
   DEFAULT_SERVICE_CARDS,
   type CategoryBlueprint,
+  type CategoryId,
+  type ServiceIconKey,
   type ServiceItem,
 } from './blueprintData';
 import { SHOWCASE_ITEMS, type ShowcaseItem } from './showcaseData';
-import {
-  EXPECTED_PASS_SHA256,
-  PRIMARY_ADMIN_EMAIL,
-  type AdminUserRole,
-} from '../utils/adminAuth';
+import { type AdminUserRole } from '../utils/adminAuth';
 
 export interface SiteSettings {
   heroBadge: string;
@@ -70,27 +69,26 @@ export interface ManagedUser {
   email: string;
   role: UserRole;
   status: UserStatus;
-  passwordHash: string;
   createdAt: string;
   lastLoginAt: string | null;
   isPrimary?: boolean;
 }
 
-export interface SiteContentState {
+export interface PublicSiteContent {
   settings: SiteSettings;
   services: ServiceItem[];
   showcaseItems: ShowcaseItem[];
   categories: CategoryBlueprint[];
-  enquiries: ProjectEnquiry[];
-  traffic: TrafficState;
-  users: ManagedUser[];
 }
 
-const STORAGE_KEY = '4tech-site-content-v1';
 const VISITOR_ID_KEY = '4tech-visitor-id-v1';
-const SYNC_EVENT = '4tech-site-content-updated';
-
 let lastRecordedVisitMs = 0;
+let channelCounter = 0;
+
+let latestPublicContent: PublicSiteContent | null = null;
+let publicFetchPromise: Promise<PublicSiteContent> | null = null;
+let sharedPublicChannel: ReturnType<typeof supabase.channel> | null = null;
+const publicContentListeners = new Set<(next: PublicSiteContent) => void>();
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   heroBadge: '// 4 TECH — DIGITAL PRODUCT STUDIO',
@@ -114,21 +112,7 @@ export function createDefaultTraffic(): TrafficState {
   };
 }
 
-export function createPrimaryAdminUser(): ManagedUser {
-  return {
-    id: 'usr-primary-admin',
-    name: '4 TECH Owner',
-    email: PRIMARY_ADMIN_EMAIL,
-    role: 'Super Admin',
-    status: 'Active',
-    passwordHash: EXPECTED_PASS_SHA256,
-    createdAt: '2026-12-14T00:00:00.000Z',
-    lastLoginAt: null,
-    isPrimary: true,
-  };
-}
-
-export function createDefaultSiteContent(): SiteContentState {
+export function createDefaultPublicContent(): PublicSiteContent {
   return {
     settings: { ...DEFAULT_SITE_SETTINGS },
     services: DEFAULT_SERVICE_CARDS.map((s) => ({ ...s })),
@@ -139,162 +123,7 @@ export function createDefaultSiteContent(): SiteContentState {
       visible: item.visible ?? true,
     })),
     categories: CATEGORY_BLUEPRINTS.map((c) => ({ ...c })),
-    enquiries: [],
-    traffic: createDefaultTraffic(),
-    users: [createPrimaryAdminUser()],
   };
-}
-
-function normalizeTraffic(raw?: Partial<TrafficState>): TrafficState {
-  const empty = createDefaultTraffic();
-  if (!raw || typeof raw !== 'object') return empty;
-
-  return {
-    totalViews: typeof raw.totalViews === 'number' && raw.totalViews >= 0 ? raw.totalViews : 0,
-    uniqueVisitors: Array.isArray(raw.uniqueVisitors) ? raw.uniqueVisitors.slice(-500) : [],
-    dailyViews:
-      raw.dailyViews && typeof raw.dailyViews === 'object' ? { ...raw.dailyViews } : {},
-    deviceCounts: {
-      Desktop: raw.deviceCounts?.Desktop ?? 0,
-      Tablet: raw.deviceCounts?.Tablet ?? 0,
-      Mobile: raw.deviceCounts?.Mobile ?? 0,
-    },
-    sourceCounts:
-      raw.sourceCounts && typeof raw.sourceCounts === 'object' ? { ...raw.sourceCounts } : {},
-    ctaClicks:
-      raw.ctaClicks && typeof raw.ctaClicks === 'object' ? { ...raw.ctaClicks } : {},
-    recentEvents: Array.isArray(raw.recentEvents) ? raw.recentEvents.slice(0, 25) : [],
-  };
-}
-
-function normalizeUsers(raw?: unknown): ManagedUser[] {
-  const primary = createPrimaryAdminUser();
-  if (!Array.isArray(raw) || raw.length === 0) {
-    return [primary];
-  }
-
-  const valid = raw.filter(
-    (u): u is ManagedUser =>
-      Boolean(u) &&
-      typeof u === 'object' &&
-      typeof (u as ManagedUser).id === 'string' &&
-      typeof (u as ManagedUser).email === 'string' &&
-      typeof (u as ManagedUser).passwordHash === 'string'
-  );
-
-  if (valid.length === 0) return [primary];
-
-  const hasPrimary = valid.some(
-    (u) => u.isPrimary || u.email.trim().toLowerCase() === PRIMARY_ADMIN_EMAIL
-  );
-  return hasPrimary ? valid : [primary, ...valid];
-}
-
-function normalizeSiteContent(raw: unknown): SiteContentState {
-  const defaults = createDefaultSiteContent();
-  if (!raw || typeof raw !== 'object') {
-    return defaults;
-  }
-
-  const data = raw as Partial<SiteContentState>;
-
-  const settings: SiteSettings = {
-    heroBadge:
-      typeof data.settings?.heroBadge === 'string' && data.settings.heroBadge.trim()
-        ? data.settings.heroBadge
-        : defaults.settings.heroBadge,
-    heroSubtitle:
-      typeof data.settings?.heroSubtitle === 'string' && data.settings.heroSubtitle.trim()
-        ? data.settings.heroSubtitle
-        : defaults.settings.heroSubtitle,
-    promiseText:
-      typeof data.settings?.promiseText === 'string' && data.settings.promiseText.trim()
-        ? data.settings.promiseText
-        : defaults.settings.promiseText,
-    enquiryEmail:
-      typeof data.settings?.enquiryEmail === 'string' && data.settings.enquiryEmail.trim()
-        ? data.settings.enquiryEmail
-        : defaults.settings.enquiryEmail,
-    footerTagline:
-      typeof data.settings?.footerTagline === 'string' && data.settings.footerTagline.trim()
-        ? data.settings.footerTagline
-        : defaults.settings.footerTagline,
-  };
-
-  const services =
-    Array.isArray(data.services) && data.services.length > 0
-      ? data.services
-      : defaults.services;
-
-  const showcaseItems =
-    Array.isArray(data.showcaseItems)
-      ? data.showcaseItems.map((item) => {
-          const updated: ShowcaseItem = { ...item };
-          if (
-            updated.id === 'sattva' &&
-            updated.liveUrl === 'https://sattvadesignstudio.vercel.app/'
-          ) {
-            updated.liveUrl = 'https://www.sattvadesignstudio.com/';
-            updated.previewUrl = 'www.sattvadesignstudio.com';
-          }
-          if (/^\/previews\/(sattva|hype-social|gym-os|cafesync)\.png$/.test(updated.previewImage)) {
-            updated.previewImage = `${updated.previewImage}?v=2`;
-          }
-          return updated;
-        })
-      : defaults.showcaseItems;
-
-  const categories =
-    Array.isArray(data.categories) && data.categories.length > 0
-      ? data.categories
-      : defaults.categories;
-
-  const enquiries = Array.isArray(data.enquiries) ? data.enquiries : [];
-  const traffic = normalizeTraffic(data.traffic);
-  const users = normalizeUsers(data.users);
-
-  return {
-    settings,
-    services,
-    showcaseItems,
-    categories,
-    enquiries,
-    traffic,
-    users,
-  };
-}
-
-export function loadSiteContent(): SiteContentState {
-  if (typeof window === 'undefined') {
-    return createDefaultSiteContent();
-  }
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (!saved) return createDefaultSiteContent();
-    return normalizeSiteContent(JSON.parse(saved));
-  } catch {
-    return createDefaultSiteContent();
-  }
-}
-
-export function saveSiteContent(next: SiteContentState): SiteContentState {
-  const normalized = normalizeSiteContent(next);
-  if (typeof window !== 'undefined') {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
-    window.dispatchEvent(new Event(SYNC_EVENT));
-  }
-  return normalized;
-}
-
-export function resetSiteContent(): SiteContentState {
-  const current = loadSiteContent();
-  const defaults = createDefaultSiteContent();
-  return saveSiteContent({
-    ...defaults,
-    enquiries: current.enquiries,
-    traffic: current.traffic,
-    users: current.users,
-  });
 }
 
 export function getLocalDateKey(date = new Date()): string {
@@ -338,170 +167,580 @@ function getVisitorMeta(): {
   return { visitorId, device, source };
 }
 
-export function recordSiteVisit(): void {
+export async function fetchPublicSiteContent(): Promise<PublicSiteContent> {
+  const defaults = createDefaultPublicContent();
+
+  const [settingsRes, categoriesRes, tracksRes, showcaseRes] = await Promise.all([
+    supabase
+      .from('site_settings')
+      .select('hero_badge, hero_subtitle, promise_text, enquiry_email, footer_tagline')
+      .eq('id', 'default')
+      .maybeSingle(),
+    supabase
+      .from('project_categories')
+      .select('id, code, name, short_name, timeline, sort_order')
+      .order('sort_order', { ascending: true }),
+    supabase
+      .from('engineering_tracks')
+      .select('id, code, category_id, icon_key, title, timeline, description, visible, sort_order')
+      .order('sort_order', { ascending: true }),
+    supabase
+      .from('showcase_projects')
+      .select('id, code, filter_key, category, quote_category, title, preview_url, live_url, preview_image, description, metrics, features, visible, sort_order')
+      .order('sort_order', { ascending: true }),
+  ]);
+
+  const settings: SiteSettings = settingsRes.data
+    ? {
+        heroBadge: settingsRes.data.hero_badge,
+        heroSubtitle: settingsRes.data.hero_subtitle,
+        promiseText: settingsRes.data.promise_text,
+        enquiryEmail: settingsRes.data.enquiry_email,
+        footerTagline: settingsRes.data.footer_tagline,
+      }
+    : defaults.settings;
+
+  const categories: CategoryBlueprint[] =
+    categoriesRes.data && categoriesRes.data.length > 0
+      ? categoriesRes.data.map((row) => ({
+          id: row.id as CategoryId,
+          code: row.code,
+          name: row.name,
+          shortName: row.short_name,
+          timeline: row.timeline,
+        }))
+      : defaults.categories;
+
+  const services: ServiceItem[] =
+    tracksRes.data && tracksRes.data.length > 0
+      ? tracksRes.data.map((row) => ({
+          id: row.id,
+          code: row.code,
+          categoryId: row.category_id as CategoryId,
+          iconKey: row.icon_key as ServiceIconKey,
+          title: row.title,
+          timeline: row.timeline,
+          description: row.description,
+          visible: row.visible,
+        }))
+      : defaults.services;
+
+  const showcaseItems: ShowcaseItem[] =
+    showcaseRes.data !== null && !showcaseRes.error
+      ? showcaseRes.data.map((row) => ({
+          id: row.id,
+          code: row.code,
+          filterKey: row.filter_key as ShowcaseItem['filterKey'],
+          category: row.category,
+          quoteCategory: row.quote_category,
+          title: row.title,
+          previewUrl: row.preview_url,
+          liveUrl: row.live_url,
+          previewImage: row.preview_image,
+          description: row.description,
+          metrics: row.metrics ?? [],
+          features: row.features ?? [],
+          visible: row.visible,
+        }))
+      : defaults.showcaseItems;
+
+  return { settings, categories, services, showcaseItems };
+}
+
+async function syncPublicSiteContent(): Promise<void> {
+  try {
+    if (!publicFetchPromise) {
+      publicFetchPromise = fetchPublicSiteContent().finally(() => {
+        publicFetchPromise = null;
+      });
+    }
+
+    const next = await publicFetchPromise;
+    latestPublicContent = next;
+    for (const notify of publicContentListeners) {
+      notify(next);
+    }
+  } catch {
+    const fallback = latestPublicContent ?? createDefaultPublicContent();
+    latestPublicContent = fallback;
+    for (const notify of publicContentListeners) {
+      notify(fallback);
+    }
+  }
+}
+
+export function useSiteContent() {
+  const [content, setContent] = useState<PublicSiteContent>(
+    () => latestPublicContent ?? createDefaultPublicContent()
+  );
+  const [loading, setLoading] = useState(() => latestPublicContent === null);
+
+  const refresh = useCallback(async () => {
+    try {
+      const next = await fetchPublicSiteContent();
+      latestPublicContent = next;
+      for (const notify of publicContentListeners) {
+        notify(next);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const listener = (next: PublicSiteContent) => {
+      if (!active) return;
+      setContent(next);
+      setLoading(false);
+    };
+    publicContentListeners.add(listener);
+
+    if (!sharedPublicChannel) {
+      sharedPublicChannel = supabase
+        .channel(`public-site-content-${++channelCounter}`)
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'site_settings' },
+          () => void syncPublicSiteContent()
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'project_categories' },
+          () => void syncPublicSiteContent()
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'engineering_tracks' },
+          () => void syncPublicSiteContent()
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'showcase_projects' },
+          () => void syncPublicSiteContent()
+        )
+        .subscribe();
+    }
+
+    if (latestPublicContent === null) {
+      void syncPublicSiteContent();
+    } else {
+      const cached = latestPublicContent;
+      queueMicrotask(() => listener(cached));
+    }
+
+    return () => {
+      active = false;
+      publicContentListeners.delete(listener);
+      if (publicContentListeners.size === 0 && sharedPublicChannel) {
+        const ch = sharedPublicChannel;
+        sharedPublicChannel = null;
+        void supabase.removeChannel(ch);
+      }
+    };
+  }, []);
+
+  return {
+    content,
+    loading,
+    refresh,
+  };
+}
+
+async function fetchAdminOperationsData(): Promise<{
+  enquiries: ProjectEnquiry[];
+  users: ManagedUser[];
+  traffic: TrafficState;
+}> {
+  const [enqRes, usersRes, trafficRes] = await Promise.all([
+    supabase
+      .from('project_enquiries')
+      .select('id, created_at, name, email, company, category, brief, status, delivery')
+      .order('created_at', { ascending: false }),
+    supabase
+      .from('managed_users')
+      .select('id, name, email, role, status, is_primary, created_at, last_login_at')
+      .order('created_at', { ascending: true }),
+    supabase.rpc('get_traffic_summary'),
+  ]);
+
+  const enquiries: ProjectEnquiry[] = enqRes.data
+    ? enqRes.data.map((row) => ({
+        id: row.id,
+        createdAt: row.created_at,
+        name: row.name,
+        email: row.email,
+        company: row.company,
+        category: row.category,
+        brief: row.brief,
+        status: row.status as ProjectEnquiry['status'],
+        delivery: row.delivery as ProjectEnquiry['delivery'],
+      }))
+    : [];
+
+  const users: ManagedUser[] = usersRes.data
+    ? usersRes.data.map((row) => ({
+        id: row.id,
+        name: row.name,
+        email: row.email,
+        role: row.role as UserRole,
+        status: row.status as UserStatus,
+        isPrimary: row.is_primary,
+        createdAt: row.created_at,
+        lastLoginAt: row.last_login_at,
+      }))
+    : [];
+
+  let traffic = createDefaultTraffic();
+  if (trafficRes.data) {
+    const t = trafficRes.data as Partial<TrafficState>;
+    traffic = {
+      totalViews: Number(t.totalViews ?? 0),
+      uniqueVisitors: Array.isArray(t.uniqueVisitors) ? t.uniqueVisitors : [],
+      dailyViews: t.dailyViews ?? {},
+      deviceCounts: {
+        Desktop: t.deviceCounts?.Desktop ?? 0,
+        Tablet: t.deviceCounts?.Tablet ?? 0,
+        Mobile: t.deviceCounts?.Mobile ?? 0,
+      },
+      sourceCounts: t.sourceCounts ?? {},
+      ctaClicks: t.ctaClicks ?? {},
+      recentEvents: Array.isArray(t.recentEvents) ? t.recentEvents : [],
+    };
+  }
+
+  return { enquiries, users, traffic };
+}
+
+export function useAdminOperations(enabled: boolean) {
+  const [enquiries, setEnquiries] = useState<ProjectEnquiry[]>([]);
+  const [traffic, setTraffic] = useState<TrafficState>(() => createDefaultTraffic());
+  const [users, setUsers] = useState<ManagedUser[]>([]);
+  const [loadingAdminData, setLoadingAdminData] = useState(false);
+
+  const refreshAdminData = useCallback(async () => {
+    if (!enabled) return;
+    setLoadingAdminData(true);
+    try {
+      const next = await fetchAdminOperationsData();
+      setEnquiries(next.enquiries);
+      setUsers(next.users);
+      setTraffic(next.traffic);
+    } finally {
+      setLoadingAdminData(false);
+    }
+  }, [enabled]);
+
+  useEffect(() => {
+    if (!enabled) return;
+    let active = true;
+
+    void fetchAdminOperationsData().then((next) => {
+      if (!active) return;
+      setEnquiries(next.enquiries);
+      setUsers(next.users);
+      setTraffic(next.traffic);
+    });
+
+    const channel = supabase
+      .channel(`admin-live-ops-${++channelCounter}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'project_enquiries' },
+        () => void refreshAdminData()
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'visitor_events' },
+        () => void refreshAdminData()
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'managed_users' },
+        () => void refreshAdminData()
+      )
+      .subscribe();
+
+    return () => {
+      active = false;
+      void supabase.removeChannel(channel);
+    };
+  }, [enabled, refreshAdminData]);
+
+  return {
+    enquiries,
+    traffic,
+    users,
+    loadingAdminData,
+    refreshAdminData,
+  };
+}
+
+// --- Public Telemetry & Enquiry Operations ---
+
+export async function recordSiteVisit(): Promise<void> {
   if (typeof window === 'undefined') return;
   const nowMs = Date.now();
   if (nowMs - lastRecordedVisitMs < 1500) return;
   lastRecordedVisitMs = nowMs;
 
-  const current = loadSiteContent();
   const { visitorId, device, source } = getVisitorMeta();
-  const now = new Date(nowMs);
-  const dateKey = getLocalDateKey(now);
+  const dateKey = getLocalDateKey(new Date(nowMs));
 
-  const uniqueVisitors = current.traffic.uniqueVisitors.includes(visitorId)
-    ? current.traffic.uniqueVisitors
-    : [...current.traffic.uniqueVisitors, visitorId].slice(-500);
-
-  const event: VisitorEvent = {
-    id: `evt-${nowMs.toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
-    timestamp: now.toISOString(),
-    dateKey,
-    type: 'visit',
+  await supabase.from('visitor_events').insert({
+    date_key: dateKey,
+    event_type: 'visit',
     label: 'Landing Page',
     device,
     source,
-    visitorId,
-  };
-
-  saveSiteContent({
-    ...current,
-    traffic: {
-      ...current.traffic,
-      totalViews: current.traffic.totalViews + 1,
-      uniqueVisitors,
-      dailyViews: {
-        ...current.traffic.dailyViews,
-        [dateKey]: (current.traffic.dailyViews[dateKey] ?? 0) + 1,
-      },
-      deviceCounts: {
-        ...current.traffic.deviceCounts,
-        [device]: (current.traffic.deviceCounts[device] ?? 0) + 1,
-      },
-      sourceCounts: {
-        ...current.traffic.sourceCounts,
-        [source]: (current.traffic.sourceCounts[source] ?? 0) + 1,
-      },
-      recentEvents: [event, ...current.traffic.recentEvents].slice(0, 25),
-    },
+    visitor_id: visitorId,
   });
 }
 
-export function recordTrafficAction(
+export async function recordTrafficAction(
   type: Exclude<VisitorEventType, 'visit'>,
   label: string
-): void {
+): Promise<void> {
   if (typeof window === 'undefined') return;
-  const current = loadSiteContent();
   const { visitorId, device, source } = getVisitorMeta();
-  const now = new Date();
-  const dateKey = getLocalDateKey(now);
+  const dateKey = getLocalDateKey();
 
-  const event: VisitorEvent = {
-    id: `evt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
-    timestamp: now.toISOString(),
-    dateKey,
-    type,
+  await supabase.from('visitor_events').insert({
+    date_key: dateKey,
+    event_type: type,
     label,
     device,
     source,
-    visitorId,
-  };
-
-  saveSiteContent({
-    ...current,
-    traffic: {
-      ...current.traffic,
-      ctaClicks: {
-        ...current.traffic.ctaClicks,
-        [label]: (current.traffic.ctaClicks[label] ?? 0) + 1,
-      },
-      recentEvents: [event, ...current.traffic.recentEvents].slice(0, 25),
-    },
+    visitor_id: visitorId,
   });
 }
 
-export function recordUserLogin(userId: string): void {
-  const current = loadSiteContent();
-  const nowIso = new Date().toISOString();
-  saveSiteContent({
-    ...current,
-    users: current.users.map((u) =>
-      u.id === userId ? { ...u, lastLoginAt: nowIso } : u
-    ),
-  });
-}
-
-export function recordProjectEnquiry(
+export async function recordProjectEnquiry(
   enquiry: Omit<ProjectEnquiry, 'id' | 'createdAt' | 'status'>
-): void {
-  const current = loadSiteContent();
-  const now = new Date();
-  const entry: ProjectEnquiry = {
-    ...enquiry,
-    id: `enq-${now.getTime()}-${Math.random().toString(36).slice(2, 7)}`,
-    createdAt: now.toISOString(),
+): Promise<void> {
+  await supabase.from('project_enquiries').insert({
+    name: enquiry.name,
+    email: enquiry.email,
+    company: enquiry.company,
+    category: enquiry.category,
+    brief: enquiry.brief,
     status: 'new',
-  };
-
-  const { visitorId, device, source } = getVisitorMeta();
-  const evt: VisitorEvent = {
-    id: `evt-${now.getTime().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
-    timestamp: now.toISOString(),
-    dateKey: getLocalDateKey(now),
-    type: 'enquiry_submit',
-    label: enquiry.category,
-    device,
-    source,
-    visitorId,
-  };
-
-  saveSiteContent({
-    ...current,
-    enquiries: [entry, ...current.enquiries],
-    traffic: {
-      ...current.traffic,
-      recentEvents: [evt, ...current.traffic.recentEvents].slice(0, 25),
-    },
+    delivery: enquiry.delivery,
   });
+
+  await recordTrafficAction('enquiry_submit', enquiry.category);
 }
 
-export function useSiteContent() {
-  const [content, setContent] = useState<SiteContentState>(() => loadSiteContent());
+// --- Admin Mutations ---
 
-  useEffect(() => {
-    const refresh = () => {
-      setContent(loadSiteContent());
-    };
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === STORAGE_KEY || e.key === null) {
-        refresh();
+export async function upsertShowcaseProject(
+  item: ShowcaseItem,
+  isNew: boolean,
+  sortOrder = 99
+): Promise<void> {
+  const payload = {
+    id: item.id,
+    code: item.code,
+    filter_key: item.filterKey,
+    category: item.category,
+    quote_category: item.quoteCategory,
+    title: item.title,
+    preview_url: item.previewUrl,
+    live_url: item.liveUrl,
+    preview_image: item.previewImage,
+    description: item.description,
+    metrics: item.metrics,
+    features: item.features,
+    visible: item.visible ?? true,
+    updated_at: new Date().toISOString(),
+  };
+
+  if (isNew) {
+    const { error } = await supabase
+      .from('showcase_projects')
+      .insert({ ...payload, sort_order: sortOrder });
+    if (error) throw new Error(error.message);
+    return;
+  }
+
+  const { error } = await supabase
+    .from('showcase_projects')
+    .update(payload)
+    .eq('id', item.id);
+  if (error) throw new Error(error.message);
+}
+
+export async function setShowcaseProjectVisibility(
+  id: string,
+  visible: boolean
+): Promise<void> {
+  const { error } = await supabase
+    .from('showcase_projects')
+    .update({ visible, updated_at: new Date().toISOString() })
+    .eq('id', id);
+  if (error) throw new Error(error.message);
+}
+
+export async function removeShowcaseProject(id: string): Promise<void> {
+  const { error } = await supabase
+    .from('showcase_projects')
+    .delete()
+    .eq('id', id);
+  if (error) throw new Error(error.message);
+}
+
+export async function upsertEngineeringTrack(
+  track: ServiceItem,
+  isNew: boolean,
+  sortOrder = 99
+): Promise<void> {
+  const payload = {
+    id: track.id,
+    code: track.code,
+    category_id: track.categoryId,
+    icon_key: track.iconKey,
+    title: track.title,
+    timeline: track.timeline,
+    description: track.description,
+    visible: track.visible,
+    updated_at: new Date().toISOString(),
+  };
+
+  if (isNew) {
+    const { error } = await supabase
+      .from('engineering_tracks')
+      .insert({ ...payload, sort_order: sortOrder });
+    if (error) throw new Error(error.message);
+    return;
+  }
+
+  const { error } = await supabase
+    .from('engineering_tracks')
+    .update(payload)
+    .eq('id', track.id);
+  if (error) throw new Error(error.message);
+}
+
+export async function setEngineeringTrackVisibility(
+  id: string,
+  visible: boolean
+): Promise<void> {
+  const { error } = await supabase
+    .from('engineering_tracks')
+    .update({ visible, updated_at: new Date().toISOString() })
+    .eq('id', id);
+  if (error) throw new Error(error.message);
+}
+
+export async function removeEngineeringTrack(id: string): Promise<void> {
+  const { error } = await supabase
+    .from('engineering_tracks')
+    .delete()
+    .eq('id', id);
+  if (error) throw new Error(error.message);
+}
+
+export async function saveSettingsAndCategories(
+  settings: SiteSettings,
+  categories: CategoryBlueprint[]
+): Promise<void> {
+  const nowIso = new Date().toISOString();
+
+  const { error: settingsErr } = await supabase.from('site_settings').upsert({
+    id: 'default',
+    hero_badge: settings.heroBadge,
+    hero_subtitle: settings.heroSubtitle,
+    promise_text: settings.promiseText,
+    enquiry_email: settings.enquiryEmail,
+    footer_tagline: settings.footerTagline,
+    updated_at: nowIso,
+  });
+  if (settingsErr) throw new Error(settingsErr.message);
+
+  const catRows = categories.map((cat, idx) => ({
+    id: cat.id,
+    code: cat.code,
+    name: cat.name,
+    short_name: cat.shortName,
+    timeline: cat.timeline,
+    sort_order: idx + 1,
+    updated_at: nowIso,
+  }));
+
+  const { error: catErr } = await supabase
+    .from('project_categories')
+    .upsert(catRows);
+  if (catErr) throw new Error(catErr.message);
+}
+
+export async function setProjectEnquiryStatus(
+  id: string,
+  status: ProjectEnquiry['status']
+): Promise<void> {
+  const { error } = await supabase
+    .from('project_enquiries')
+    .update({ status })
+    .eq('id', id);
+  if (error) throw new Error(error.message);
+}
+
+export async function removeProjectEnquiry(id: string): Promise<void> {
+  const { error } = await supabase
+    .from('project_enquiries')
+    .delete()
+    .eq('id', id);
+  if (error) throw new Error(error.message);
+}
+
+export async function clearTrafficEventsInSupabase(): Promise<void> {
+  const { error } = await supabase.rpc('clear_traffic_events');
+  if (error) throw new Error(error.message);
+}
+
+export async function resetSiteDefaultsInSupabase(): Promise<void> {
+  const { error } = await supabase.rpc('reset_site_defaults');
+  if (error) throw new Error(error.message);
+}
+
+async function extractEdgeFunctionError(error: unknown): Promise<string> {
+  if (error && typeof error === 'object' && 'context' in error) {
+    const ctx = (error as { context?: Response }).context;
+    if (ctx && typeof ctx.json === 'function') {
+      try {
+        const body = (await ctx.json()) as { error?: string };
+        if (body?.error) return body.error;
+      } catch {
+        // Fallback below
       }
-    };
-    window.addEventListener(SYNC_EVENT, refresh);
-    window.addEventListener('storage', onStorage);
-    return () => {
-      window.removeEventListener(SYNC_EVENT, refresh);
-      window.removeEventListener('storage', onStorage);
-    };
-  }, []);
+    }
+  }
+  if (error instanceof Error) return error.message;
+  return 'Request failed';
+}
 
-  const updateContent = useCallback(
-    (updater: (prev: SiteContentState) => SiteContentState) => {
-      const next = saveSiteContent(updater(loadSiteContent()));
-      setContent(next);
-    },
-    []
-  );
+export async function invokeAdminUserAction(
+  body: Record<string, unknown>
+): Promise<ManagedUser | null> {
+  const { data, error } = await supabase.functions.invoke('admin-users', {
+    body,
+  });
 
-  const resetDefaults = useCallback(() => {
-    const next = resetSiteContent();
-    setContent(next);
-  }, []);
+  if (error) {
+    const message = await extractEdgeFunctionError(error);
+    throw new Error(message);
+  }
+
+  const row = (data as { user?: Record<string, unknown> } | null)?.user;
+  if (!row) return null;
 
   return {
-    content,
-    updateContent,
-    resetDefaults,
+    id: String(row.id),
+    name: String(row.name),
+    email: String(row.email),
+    role: row.role as UserRole,
+    status: row.status as UserStatus,
+    isPrimary: Boolean(row.is_primary),
+    createdAt: String(row.created_at),
+    lastLoginAt: row.last_login_at ? String(row.last_login_at) : null,
   };
 }
