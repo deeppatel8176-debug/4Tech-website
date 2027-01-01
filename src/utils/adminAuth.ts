@@ -1,10 +1,30 @@
 const ADMIN_SESSION_KEY = '4tech-admin-session-v1';
 
-// SHA-256 digests for the configured admin credentials
-const EXPECTED_USER_SHA256 =
+// SHA-256 digests for the primary configured admin credentials
+export const PRIMARY_ADMIN_EMAIL = 'admin@4tech.in';
+export const EXPECTED_USER_SHA256 =
   '97286cd8ca0683064701cc10973b5e87857aa309a3463982301b8d536fb0338a';
-const EXPECTED_PASS_SHA256 =
+export const EXPECTED_PASS_SHA256 =
   'bc78e58d55cde1346e68f8e5fe588dedf62fa457aa646a500a53347faff6ee24';
+
+export type AdminUserRole = 'Super Admin' | 'Editor' | 'Viewer';
+
+export interface AuthCandidate {
+  id: string;
+  name: string;
+  email: string;
+  role: AdminUserRole;
+  status: 'Active' | 'Suspended';
+  passwordHash: string;
+  isPrimary?: boolean;
+}
+
+export interface AdminSessionUser {
+  id: string;
+  name: string;
+  email: string;
+  role: AdminUserRole;
+}
 
 const SHA256_K = new Uint32Array([
   0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1,
@@ -20,7 +40,7 @@ const SHA256_K = new Uint32Array([
   0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
 ]);
 
-function sha256Hex(input: string): string {
+export function sha256Hex(input: string): string {
   const bytes = new TextEncoder().encode(input);
   const bitLen = bytes.length * 8;
   const paddedLen = Math.ceil((bytes.length + 9) / 64) * 64;
@@ -96,21 +116,107 @@ function sha256Hex(input: string): string {
     .join('');
 }
 
-export function verifyAdminCredentials(username: string, password: string): boolean {
-  const userHash = sha256Hex(username.trim().toLowerCase());
+export type AuthResult =
+  | { ok: true; user: AdminSessionUser }
+  | { ok: false; reason: 'invalid' | 'suspended' };
+
+export function authenticateAdmin(
+  username: string,
+  password: string,
+  users: AuthCandidate[] = []
+): AuthResult {
+  const normalized = username.trim().toLowerCase();
+  const userHash = sha256Hex(normalized);
   const passHash = sha256Hex(password);
-  return userHash === EXPECTED_USER_SHA256 && passHash === EXPECTED_PASS_SHA256;
+
+  const matchedUser = users.find(
+    (u) => u.email.trim().toLowerCase() === normalized
+  );
+
+  if (matchedUser) {
+    if (matchedUser.passwordHash !== passHash) {
+      if (
+        userHash === EXPECTED_USER_SHA256 &&
+        passHash === EXPECTED_PASS_SHA256
+      ) {
+        return {
+          ok: true,
+          user: {
+            id: matchedUser.id,
+            name: matchedUser.name,
+            email: PRIMARY_ADMIN_EMAIL,
+            role: 'Super Admin',
+          },
+        };
+      }
+      return { ok: false, reason: 'invalid' };
+    }
+
+    if (matchedUser.status === 'Suspended' && !matchedUser.isPrimary) {
+      return { ok: false, reason: 'suspended' };
+    }
+
+    return {
+      ok: true,
+      user: {
+        id: matchedUser.id,
+        name: matchedUser.name,
+        email: matchedUser.email,
+        role: matchedUser.role,
+      },
+    };
+  }
+
+  if (
+    userHash === EXPECTED_USER_SHA256 &&
+    passHash === EXPECTED_PASS_SHA256
+  ) {
+    return {
+      ok: true,
+      user: {
+        id: 'usr-primary-admin',
+        name: '4 TECH Owner',
+        email: PRIMARY_ADMIN_EMAIL,
+        role: 'Super Admin',
+      },
+    };
+  }
+
+  return { ok: false, reason: 'invalid' };
 }
 
-export function isAdminAuthenticated(): boolean {
-  if (typeof window === 'undefined') return false;
-  return sessionStorage.getItem(ADMIN_SESSION_KEY) === 'authenticated';
+export function getAdminSession(): AdminSessionUser | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = sessionStorage.getItem(ADMIN_SESSION_KEY);
+    if (!raw) return null;
+    if (raw === 'authenticated') {
+      return {
+        id: 'usr-primary-admin',
+        name: '4 TECH Owner',
+        email: PRIMARY_ADMIN_EMAIL,
+        role: 'Super Admin',
+      };
+    }
+    const parsed = JSON.parse(raw) as Partial<AdminSessionUser>;
+    if (parsed.email && parsed.role) {
+      return {
+        id: parsed.id ?? 'usr-primary-admin',
+        name: parsed.name ?? 'Admin',
+        email: parsed.email,
+        role: parsed.role,
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
 }
 
-export function setAdminAuthenticated(authenticated: boolean): void {
+export function setAdminSession(user: AdminSessionUser | null): void {
   if (typeof window === 'undefined') return;
-  if (authenticated) {
-    sessionStorage.setItem(ADMIN_SESSION_KEY, 'authenticated');
+  if (user) {
+    sessionStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(user));
   } else {
     sessionStorage.removeItem(ADMIN_SESSION_KEY);
   }

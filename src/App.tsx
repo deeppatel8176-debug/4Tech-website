@@ -29,7 +29,11 @@ import {
   resolveCategoryBlueprint,
   type ServiceIconKey,
 } from './data/blueprintData';
-import { useSiteContent } from './data/siteStore';
+import {
+  recordSiteVisit,
+  recordTrafficAction,
+  useSiteContent,
+} from './data/siteStore';
 
 const AdminPage = lazy(() => import('./pages/AdminPage'));
 
@@ -95,6 +99,12 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    if (!isAdminRoute) {
+      recordSiteVisit();
+    }
+  }, [isAdminRoute]);
+
+  useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle('dark', theme === 'dark');
     localStorage.setItem('4tech-theme', theme);
@@ -131,6 +141,7 @@ export function App() {
     const resolvedName = category
       ? resolveCategoryBlueprint(category, content.categories).name
       : undefined;
+    recordTrafficAction('track_select', resolvedName ?? 'General Quote Modal');
     setModalCategory(resolvedName);
     if (resolvedName) {
       setContactSelection((prev) => ({ category: resolvedName, seq: prev.seq + 1 }));

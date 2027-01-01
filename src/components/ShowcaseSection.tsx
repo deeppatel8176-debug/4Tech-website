@@ -5,6 +5,7 @@ import {
   SHOWCASE_ITEMS,
   type ShowcaseItem,
 } from '../data/showcaseData';
+import { recordTrafficAction } from '../data/siteStore';
 import { ScrollReveal } from './ScrollReveal';
 
 interface ShowcaseSectionProps {
@@ -160,6 +161,7 @@ export function ShowcaseSection({
                     href={item.liveUrl}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() => recordTrafficAction('live_site_click', item.title)}
                     className="shadow-4tech shadow-4tech-hover inline-flex items-center justify-center gap-1.5 rounded-lg border-2 border-neutral-950 bg-white px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider text-neutral-950 dark:border-neutral-700 dark:bg-[#090B10] dark:text-white"
                   >
                     Visit Live Site

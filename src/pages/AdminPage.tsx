@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import {
   ArrowUpRight,
+  BarChart3,
   Check,
   Cpu,
   Edit3,
@@ -16,12 +17,15 @@ import {
   Save,
   Sun,
   Trash2,
+  Users,
   X,
 } from 'lucide-react';
 import { Logo } from '../components/Logo';
 import { ScrollProgressBar } from '../components/ScrollProgressBar';
 import { ScrollReveal } from '../components/ScrollReveal';
 import { AdminLogin } from '../components/admin/AdminLogin';
+import { TrafficPanel } from '../components/admin/TrafficPanel';
+import { UsersPanel } from '../components/admin/UsersPanel';
 import {
   type CategoryBlueprint,
   type CategoryId,
@@ -30,13 +34,17 @@ import {
 } from '../data/blueprintData';
 import { type ShowcaseItem } from '../data/showcaseData';
 import {
+  createDefaultTraffic,
+  recordUserLogin,
+  type ManagedUser,
   type ProjectEnquiry,
   type SiteSettings,
   useSiteContent,
 } from '../data/siteStore';
 import {
-  isAdminAuthenticated,
-  setAdminAuthenticated,
+  getAdminSession,
+  setAdminSession,
+  type AdminSessionUser,
 } from '../utils/adminAuth';
 
 interface AdminPageProps {
@@ -45,7 +53,13 @@ interface AdminPageProps {
   onExitAdmin: () => void;
 }
 
-type AdminTab = 'showcase' | 'services' | 'copy' | 'enquiries';
+type AdminTab =
+  | 'traffic'
+  | 'showcase'
+  | 'services'
+  | 'copy'
+  | 'enquiries'
+  | 'users';
 
 const ICON_OPTIONS: { key: ServiceIconKey; label: string }[] = [
   { key: 'globe', label: 'Globe (Websites)' },
@@ -95,11 +109,11 @@ export function AdminPage({
   onToggleTheme,
   onExitAdmin,
 }: AdminPageProps) {
-  const [authenticated, setAuthenticated] = useState<boolean>(() =>
-    isAdminAuthenticated()
+  const [session, setSession] = useState<AdminSessionUser | null>(() =>
+    getAdminSession()
   );
   const { content, updateContent, resetDefaults } = useSiteContent();
-  const [activeTab, setActiveTab] = useState<AdminTab>('showcase');
+  const [activeTab, setActiveTab] = useState<AdminTab>('traffic');
   const [toast, setToast] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
 
@@ -163,23 +177,29 @@ export function AdminPage({
     setToast(msg);
   };
 
-  if (!authenticated) {
+  if (!session) {
     return (
       <AdminLogin
         theme={theme}
+        users={content.users}
         onToggleTheme={onToggleTheme}
-        onAuthenticated={() => {
-          setAdminAuthenticated(true);
-          setAuthenticated(true);
+        onAuthenticated={(user) => {
+          setAdminSession(user);
+          recordUserLogin(user.id);
+          setSession(user);
         }}
         onExitAdmin={onExitAdmin}
       />
     );
   }
 
+  const isSuperAdmin = session.role === 'Super Admin';
+  const canEditContent =
+    session.role === 'Super Admin' || session.role === 'Editor';
+
   const handleSignOut = () => {
-    setAdminAuthenticated(false);
-    setAuthenticated(false);
+    setAdminSession(null);
+    setSession(null);
   };
 
   // --- Showcase Handlers ---
@@ -383,6 +403,43 @@ export function AdminPage({
     (item) => item.visible ?? true
   ).length;
   const visibleServiceCount = content.services.filter((s) => s.visible).length;
+  const activeUsersCount = content.users.filter((u) => u.status === 'Active').length;
+
+  const handleClearTraffic = () => {
+    if (!isSuperAdmin) return;
+    updateContent((prev) => ({
+      ...prev,
+      traffic: createDefaultTraffic(),
+    }));
+    notifySaved('Site visitor traffic counters cleared.');
+  };
+
+  const handleAddUser = (newUser: ManagedUser) => {
+    if (!isSuperAdmin) return;
+    updateContent((prev) => ({
+      ...prev,
+      users: [...prev.users, newUser],
+    }));
+    notifySaved(`User ${newUser.email} added.`);
+  };
+
+  const handleUpdateUser = (id: string, patch: Partial<ManagedUser>) => {
+    if (!isSuperAdmin) return;
+    updateContent((prev) => ({
+      ...prev,
+      users: prev.users.map((u) => (u.id === id ? { ...u, ...patch } : u)),
+    }));
+    notifySaved('User account updated.');
+  };
+
+  const handleDeleteUser = (id: string) => {
+    if (!isSuperAdmin) return;
+    updateContent((prev) => ({
+      ...prev,
+      users: prev.users.filter((u) => u.id !== id || u.isPrimary),
+    }));
+    notifySaved('User removed.');
+  };
 
   const inputClass =
     'w-full rounded-lg border-2 border-neutral-950 bg-white px-3.5 py-2 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-[#1638FF] focus:outline-none dark:border-neutral-700 dark:bg-[#090B10] dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-[#4D6BFF]';
@@ -397,10 +454,13 @@ export function AdminPage({
       {/* Admin Header */}
       <header className="sticky top-0 z-40 border-b-2 border-neutral-950 bg-white/95 backdrop-blur-sm dark:border-neutral-800 dark:bg-[#090B10]/95">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <Logo size="sm" />
             <span className="rounded-md border border-neutral-950 bg-[#EEF2FF] px-2.5 py-1 font-mono text-[11px] font-bold uppercase text-[#1638FF] dark:border-[#4D6BFF]/40 dark:bg-[#1638FF]/20 dark:text-[#93A6FF]">
               ADMIN CONSOLE
+            </span>
+            <span className="hidden rounded-md border border-neutral-300 bg-neutral-100 px-2.5 py-1 font-mono text-[11px] font-semibold text-neutral-700 dark:border-neutral-700 dark:bg-[#111520] dark:text-neutral-300 md:inline-block">
+              {session.email} • {session.role}
             </span>
           </div>
 
@@ -427,44 +487,45 @@ export function AdminPage({
               <ArrowUpRight className="h-3.5 w-3.5" />
             </button>
 
-            {confirmReset ? (
-              <div className="inline-flex items-center gap-1.5 rounded-lg border-2 border-red-600 bg-red-50 px-2.5 py-1 dark:bg-red-950/40">
-                <span className="font-mono text-[11px] font-bold text-red-700 dark:text-red-300">
-                  Reset defaults?
-                </span>
+            {isSuperAdmin &&
+              (confirmReset ? (
+                <div className="inline-flex items-center gap-1.5 rounded-lg border-2 border-red-600 bg-red-50 px-2.5 py-1 dark:bg-red-950/40">
+                  <span className="font-mono text-[11px] font-bold text-red-700 dark:text-red-300">
+                    Reset defaults?
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      resetDefaults();
+                      setConfirmReset(false);
+                      setEditingShowcaseId(null);
+                      setCreatingShowcase(false);
+                      setEditingServiceId(null);
+                      setCreatingService(false);
+                      notifySaved('Restored default site copy, services, and showcase.');
+                    }}
+                    className="cursor-pointer rounded bg-red-600 px-2 py-0.5 font-mono text-[11px] font-bold text-white"
+                  >
+                    Confirm
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmReset(false)}
+                    className="cursor-pointer rounded px-1.5 py-0.5 font-mono text-[11px] font-bold text-neutral-700 dark:text-neutral-200"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
                 <button
                   type="button"
-                  onClick={() => {
-                    resetDefaults();
-                    setConfirmReset(false);
-                    setEditingShowcaseId(null);
-                    setCreatingShowcase(false);
-                    setEditingServiceId(null);
-                    setCreatingService(false);
-                    notifySaved('Restored default site copy, services, and showcase.');
-                  }}
-                  className="cursor-pointer rounded bg-red-600 px-2 py-0.5 font-mono text-[11px] font-bold text-white"
+                  onClick={() => setConfirmReset(true)}
+                  className="shadow-4tech shadow-4tech-hover inline-flex cursor-pointer items-center gap-1.5 rounded-lg border-2 border-neutral-950 bg-white px-3.5 py-2 font-mono text-xs font-bold uppercase tracking-wider text-neutral-950 dark:border-neutral-700 dark:bg-[#111520] dark:text-white"
                 >
-                  Confirm
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Reset
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmReset(false)}
-                  className="cursor-pointer rounded px-1.5 py-0.5 font-mono text-[11px] font-bold text-neutral-700 dark:text-neutral-200"
-                >
-                  Cancel
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setConfirmReset(true)}
-                className="shadow-4tech shadow-4tech-hover inline-flex cursor-pointer items-center gap-1.5 rounded-lg border-2 border-neutral-950 bg-white px-3.5 py-2 font-mono text-xs font-bold uppercase tracking-wider text-neutral-950 dark:border-neutral-700 dark:bg-[#111520] dark:text-white"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                Reset
-              </button>
-            )}
+              ))}
 
             <button
               type="button"
@@ -495,7 +556,7 @@ export function AdminPage({
                 Manage 4 TECH User Page Content
               </h1>
               <p className="mt-2 max-w-2xl text-sm text-neutral-600 dark:text-neutral-400">
-                Updates saved here sync immediately with your public user page in this browser.
+                Monitor visitor traffic, manage admin &amp; team users, and update live user page content.
               </p>
             </div>
 
@@ -514,26 +575,29 @@ export function AdminPage({
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="animate-hero-enter shadow-4tech rounded-xl border-2 border-neutral-950 bg-white p-4 dark:border-neutral-700 dark:bg-[#111520]">
               <div className="font-mono text-[11px] font-bold uppercase text-[#1638FF] dark:text-[#7C93FF]">
-                Showcase Projects
+                Visitor Traffic
               </div>
               <div className="mt-1 font-display text-2xl font-bold">
-                {visibleShowcaseCount} / {content.showcaseItems.length} Live
+                {content.traffic.totalViews} Views{' '}
+                <span className="font-mono text-xs font-semibold text-neutral-500 dark:text-neutral-400">
+                  ({content.traffic.uniqueVisitors.length} unique)
+                </span>
               </div>
             </div>
             <div className="animate-hero-enter shadow-4tech rounded-xl border-2 border-neutral-950 bg-white p-4 dark:border-neutral-700 dark:bg-[#111520]">
               <div className="font-mono text-[11px] font-bold uppercase text-[#1638FF] dark:text-[#7C93FF]">
-                What We Engineer
+                Showcase &amp; Tracks
               </div>
               <div className="mt-1 font-display text-2xl font-bold">
-                {visibleServiceCount} / {content.services.length} Tracks
+                {visibleShowcaseCount} Projects • {visibleServiceCount} Tracks
               </div>
             </div>
             <div className="animate-hero-enter shadow-4tech rounded-xl border-2 border-neutral-950 bg-white p-4 dark:border-neutral-700 dark:bg-[#111520]">
               <div className="font-mono text-[11px] font-bold uppercase text-[#1638FF] dark:text-[#7C93FF]">
-                Project Categories
+                Managed Users
               </div>
               <div className="mt-1 font-display text-2xl font-bold">
-                {content.categories.length} Active
+                {activeUsersCount} / {content.users.length} Active
               </div>
             </div>
             <div className="animate-hero-enter shadow-4tech rounded-xl border-2 border-neutral-950 bg-white p-4 dark:border-neutral-700 dark:bg-[#111520]">
@@ -553,6 +617,12 @@ export function AdminPage({
 
       {/* Management Workspace */}
       <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        {!canEditContent && (
+          <div className="mb-6 rounded-xl border-2 border-neutral-950 bg-[#EEF2FF] px-4 py-3 font-mono text-xs font-bold text-[#1638FF] dark:border-[#4D6BFF]/40 dark:bg-[#1638FF]/20 dark:text-[#93A6FF]">
+            Read-Only Viewer Mode: You can inspect traffic, enquiries, and content, while editing requires Editor or Super Admin access.
+          </div>
+        )}
+
         {/* Section Tabs */}
         <div
           role="tablist"
@@ -561,6 +631,8 @@ export function AdminPage({
         >
           {(
             [
+              { id: 'traffic', label: 'Visitor Traffic', icon: BarChart3 },
+              { id: 'users', label: `Users (${content.users.length})`, icon: Users },
               { id: 'showcase', label: 'Showcase Projects', icon: Layers },
               { id: 'services', label: 'What We Engineer', icon: Cpu },
               { id: 'copy', label: 'Page Copy & Categories', icon: FileText },
@@ -597,6 +669,28 @@ export function AdminPage({
           })}
         </div>
 
+        {/* TAB: VISITOR TRAFFIC */}
+        {activeTab === 'traffic' && (
+          <TrafficPanel
+            traffic={content.traffic}
+            enquiryCount={content.enquiries.length}
+            canClear={isSuperAdmin}
+            onClearTraffic={handleClearTraffic}
+          />
+        )}
+
+        {/* TAB: USER MANAGEMENT */}
+        {activeTab === 'users' && (
+          <UsersPanel
+            users={content.users}
+            currentUserId={session.id}
+            canManageUsers={isSuperAdmin}
+            onAddUser={handleAddUser}
+            onUpdateUser={handleUpdateUser}
+            onDeleteUser={handleDeleteUser}
+          />
+        )}
+
         {/* TAB 1: SHOWCASE PROJECTS */}
         {activeTab === 'showcase' && (
           <section className="space-y-6">
@@ -609,17 +703,19 @@ export function AdminPage({
                   Add, edit, hide, or remove projects displayed in Section 02 (Project Showcase).
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={startCreateShowcase}
-                className="shadow-4tech shadow-4tech-hover inline-flex cursor-pointer items-center gap-2 rounded-xl border-2 border-neutral-950 bg-[#1638FF] px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-white dark:border-white/80"
-              >
-                <Plus className="h-4 w-4" />
-                Add Showcase Project
-              </button>
+              {canEditContent && (
+                <button
+                  type="button"
+                  onClick={startCreateShowcase}
+                  className="shadow-4tech shadow-4tech-hover inline-flex cursor-pointer items-center gap-2 rounded-xl border-2 border-neutral-950 bg-[#1638FF] px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-white dark:border-white/80"
+                >
+                  <Plus className="h-4 w-4" />
+                  Add Showcase Project
+                </button>
+              )}
             </div>
 
-            {(creatingShowcase || editingShowcaseId) && (
+            {canEditContent && (creatingShowcase || editingShowcaseId) && (
               <form
                 onSubmit={saveShowcaseForm}
                 className="shadow-4tech-lg rounded-2xl border-2 border-neutral-950 bg-[#F7F9FF] p-6 dark:border-neutral-700 dark:bg-[#111520]"
@@ -828,61 +924,63 @@ export function AdminPage({
                         </div>
                       </div>
 
-                      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-neutral-200 pt-3 dark:border-neutral-800">
-                        <button
-                          type="button"
-                          onClick={() => startEditShowcase(item)}
-                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border-2 border-neutral-950 bg-white px-3 py-1.5 font-mono text-[11px] font-bold uppercase dark:border-neutral-700 dark:bg-[#090B10]"
-                        >
-                          <Edit3 className="h-3.5 w-3.5" />
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => toggleShowcaseVisibility(item.id)}
-                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border-2 border-neutral-950 bg-white px-3 py-1.5 font-mono text-[11px] font-bold uppercase dark:border-neutral-700 dark:bg-[#090B10]"
-                        >
-                          {isVisible ? (
-                            <>
-                              <EyeOff className="h-3.5 w-3.5" />
-                              Hide
-                            </>
-                          ) : (
-                            <>
-                              <Eye className="h-3.5 w-3.5" />
-                              Show
-                            </>
-                          )}
-                        </button>
-
-                        {deleteConfirmId === item.id ? (
-                          <div className="ml-auto inline-flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => deleteShowcaseItem(item.id)}
-                              className="cursor-pointer rounded-lg border-2 border-red-600 bg-red-600 px-3 py-1.5 font-mono text-[11px] font-bold uppercase text-white"
-                            >
-                              Confirm Delete
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setDeleteConfirmId(null)}
-                              className="cursor-pointer rounded-lg border border-neutral-400 px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase"
-                            >
-                              Cancel
-                            </button>
-                          </div>
-                        ) : (
+                      {canEditContent && (
+                        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-neutral-200 pt-3 dark:border-neutral-800">
                           <button
                             type="button"
-                            onClick={() => setDeleteConfirmId(item.id)}
-                            className="ml-auto inline-flex cursor-pointer items-center gap-1 rounded-lg border-2 border-red-600/70 px-3 py-1.5 font-mono text-[11px] font-bold uppercase text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30"
+                            onClick={() => startEditShowcase(item)}
+                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border-2 border-neutral-950 bg-white px-3 py-1.5 font-mono text-[11px] font-bold uppercase dark:border-neutral-700 dark:bg-[#090B10]"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
-                            Delete
+                            <Edit3 className="h-3.5 w-3.5" />
+                            Edit
                           </button>
-                        )}
-                      </div>
+                          <button
+                            type="button"
+                            onClick={() => toggleShowcaseVisibility(item.id)}
+                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border-2 border-neutral-950 bg-white px-3 py-1.5 font-mono text-[11px] font-bold uppercase dark:border-neutral-700 dark:bg-[#090B10]"
+                          >
+                            {isVisible ? (
+                              <>
+                                <EyeOff className="h-3.5 w-3.5" />
+                                Hide
+                              </>
+                            ) : (
+                              <>
+                                <Eye className="h-3.5 w-3.5" />
+                                Show
+                              </>
+                            )}
+                          </button>
+
+                          {deleteConfirmId === item.id ? (
+                            <div className="ml-auto inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => deleteShowcaseItem(item.id)}
+                                className="cursor-pointer rounded-lg border-2 border-red-600 bg-red-600 px-3 py-1.5 font-mono text-[11px] font-bold uppercase text-white"
+                              >
+                                Confirm Delete
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setDeleteConfirmId(null)}
+                                className="cursor-pointer rounded-lg border border-neutral-400 px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setDeleteConfirmId(item.id)}
+                              className="ml-auto inline-flex cursor-pointer items-center gap-1 rounded-lg border-2 border-red-600/70 px-3 py-1.5 font-mono text-[11px] font-bold uppercase text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              Delete
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </ScrollReveal>
                 );
@@ -903,17 +1001,19 @@ export function AdminPage({
                   Manage Section 01 (What We Engineer) cards and their linked Project Category auto-selection.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={startCreateService}
-                className="shadow-4tech shadow-4tech-hover inline-flex cursor-pointer items-center gap-2 rounded-xl border-2 border-neutral-950 bg-[#1638FF] px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-white dark:border-white/80"
-              >
-                <Plus className="h-4 w-4" />
-                Add Engineering Track
-              </button>
+              {canEditContent && (
+                <button
+                  type="button"
+                  onClick={startCreateService}
+                  className="shadow-4tech shadow-4tech-hover inline-flex cursor-pointer items-center gap-2 rounded-xl border-2 border-neutral-950 bg-[#1638FF] px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-white dark:border-white/80"
+                >
+                  <Plus className="h-4 w-4" />
+                  Add Engineering Track
+                </button>
+              )}
             </div>
 
-            {(creatingService || editingServiceId) && (
+            {canEditContent && (creatingService || editingServiceId) && (
               <form
                 onSubmit={saveServiceForm}
                 className="shadow-4tech-lg rounded-2xl border-2 border-neutral-950 bg-[#F7F9FF] p-6 dark:border-neutral-700 dark:bg-[#111520]"
@@ -1069,41 +1169,43 @@ export function AdminPage({
                         </div>
                       </div>
 
-                      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-neutral-200 pt-3 dark:border-neutral-800">
-                        <button
-                          type="button"
-                          onClick={() => startEditService(service)}
-                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border-2 border-neutral-950 bg-white px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase dark:border-neutral-700 dark:bg-[#090B10]"
-                        >
-                          <Edit3 className="h-3.5 w-3.5" />
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => toggleServiceVisibility(service.id)}
-                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border-2 border-neutral-950 bg-white px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase dark:border-neutral-700 dark:bg-[#090B10]"
-                        >
-                          {service.visible ? 'Hide' : 'Show'}
-                        </button>
+                      {canEditContent && (
+                        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-neutral-200 pt-3 dark:border-neutral-800">
+                          <button
+                            type="button"
+                            onClick={() => startEditService(service)}
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border-2 border-neutral-950 bg-white px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase dark:border-neutral-700 dark:bg-[#090B10]"
+                          >
+                            <Edit3 className="h-3.5 w-3.5" />
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => toggleServiceVisibility(service.id)}
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border-2 border-neutral-950 bg-white px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase dark:border-neutral-700 dark:bg-[#090B10]"
+                          >
+                            {service.visible ? 'Hide' : 'Show'}
+                          </button>
 
-                        {deleteConfirmId === service.id ? (
-                          <button
-                            type="button"
-                            onClick={() => deleteServiceItem(service.id)}
-                            className="ml-auto cursor-pointer rounded-lg border-2 border-red-600 bg-red-600 px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase text-white"
-                          >
-                            Confirm
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => setDeleteConfirmId(service.id)}
-                            className="ml-auto inline-flex cursor-pointer items-center gap-1 rounded-lg border-2 border-red-600/70 px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase text-red-600 dark:text-red-400"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        )}
-                      </div>
+                          {deleteConfirmId === service.id ? (
+                            <button
+                              type="button"
+                              onClick={() => deleteServiceItem(service.id)}
+                              className="ml-auto cursor-pointer rounded-lg border-2 border-red-600 bg-red-600 px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase text-white"
+                            >
+                              Confirm
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setDeleteConfirmId(service.id)}
+                              className="ml-auto inline-flex cursor-pointer items-center gap-1 rounded-lg border-2 border-red-600/70 px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase text-red-600 dark:text-red-400"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </ScrollReveal>
                 );
@@ -1270,15 +1372,17 @@ export function AdminPage({
                   ))}
                 </div>
 
-                <div className="mt-6 flex justify-end">
-                  <button
-                    type="submit"
-                    className="shadow-4tech shadow-4tech-hover inline-flex cursor-pointer items-center gap-2 rounded-xl border-2 border-neutral-950 bg-[#1638FF] px-6 py-3 font-mono text-xs font-bold uppercase tracking-wider text-white dark:border-white/80"
-                  >
-                    <Save className="h-4 w-4" />
-                    Save Copy &amp; Categories
-                  </button>
-                </div>
+                {canEditContent && (
+                  <div className="mt-6 flex justify-end">
+                    <button
+                      type="submit"
+                      className="shadow-4tech shadow-4tech-hover inline-flex cursor-pointer items-center gap-2 rounded-xl border-2 border-neutral-950 bg-[#1638FF] px-6 py-3 font-mono text-xs font-bold uppercase tracking-wider text-white dark:border-white/80"
+                    >
+                      <Save className="h-4 w-4" />
+                      Save Copy &amp; Categories
+                    </button>
+                  </div>
+                )}
               </div>
             </ScrollReveal>
           </form>
@@ -1330,6 +1434,7 @@ export function AdminPage({
                         <div className="flex items-center gap-2">
                           <select
                             aria-label={`Status for ${enq.name}`}
+                            disabled={!canEditContent}
                             value={enq.status}
                             onChange={(e) =>
                               updateEnquiryStatus(
@@ -1337,20 +1442,22 @@ export function AdminPage({
                                 e.target.value as ProjectEnquiry['status']
                               )
                             }
-                            className="rounded-lg border-2 border-neutral-950 bg-white px-2.5 py-1 font-mono text-xs font-bold uppercase dark:border-neutral-700 dark:bg-[#090B10]"
+                            className="rounded-lg border-2 border-neutral-950 bg-white px-2.5 py-1 font-mono text-xs font-bold uppercase disabled:opacity-60 dark:border-neutral-700 dark:bg-[#090B10]"
                           >
                             <option value="new">New</option>
                             <option value="reviewed">Reviewed</option>
                             <option value="replied">Replied</option>
                           </select>
-                          <button
-                            type="button"
-                            onClick={() => deleteEnquiry(enq.id)}
-                            aria-label={`Delete enquiry from ${enq.name}`}
-                            className="cursor-pointer rounded-lg border-2 border-red-600/70 p-1.5 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
+                          {canEditContent && (
+                            <button
+                              type="button"
+                              onClick={() => deleteEnquiry(enq.id)}
+                              aria-label={`Delete enquiry from ${enq.name}`}
+                              className="cursor-pointer rounded-lg border-2 border-red-600/70 p-1.5 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          )}
                         </div>
                       </div>
                       <p className="mt-3 text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">

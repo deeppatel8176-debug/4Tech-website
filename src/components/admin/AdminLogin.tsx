@@ -10,17 +10,23 @@ import {
 } from 'lucide-react';
 import { Logo } from '../Logo';
 import { ScrollProgressBar } from '../ScrollProgressBar';
-import { verifyAdminCredentials } from '../../utils/adminAuth';
+import {
+  authenticateAdmin,
+  type AdminSessionUser,
+  type AuthCandidate,
+} from '../../utils/adminAuth';
 
 interface AdminLoginProps {
   theme: 'light' | 'dark';
+  users: AuthCandidate[];
   onToggleTheme: () => void;
-  onAuthenticated: () => void;
+  onAuthenticated: (user: AdminSessionUser) => void;
   onExitAdmin: () => void;
 }
 
 export function AdminLogin({
   theme,
+  users,
   onToggleTheme,
   onAuthenticated,
   onExitAdmin,
@@ -36,12 +42,17 @@ export function AdminLogin({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (verifyAdminCredentials(email, password)) {
+    const result = authenticateAdmin(email, password, users);
+    if (result.ok) {
       setError(null);
-      onAuthenticated();
+      onAuthenticated(result.user);
       return;
     }
-    setError('Invalid admin username or password.');
+    setError(
+      result.reason === 'suspended'
+        ? 'This account is suspended. Contact the Super Admin.'
+        : 'Invalid admin username or password.'
+    );
   };
 
   const inputClass =
