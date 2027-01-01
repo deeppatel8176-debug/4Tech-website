@@ -24,9 +24,9 @@ export const SHOWCASE_ITEMS: ShowcaseItem[] = [
     category: 'Dynamic CMS & Portfolio',
     quoteCategory: 'Dynamic CMS & Portfolio',
     title: 'Sattva Design Studio — Architecture & Interiors',
-    previewUrl: 'sattvadesignstudio.vercel.app',
-    liveUrl: 'https://sattvadesignstudio.vercel.app/',
-    previewImage: '/previews/sattva.png',
+    previewUrl: 'www.sattvadesignstudio.com',
+    liveUrl: 'https://www.sattvadesignstudio.com/',
+    previewImage: '/previews/sattva.png?v=2',
     description:
       'Architecture and interior design practice in Surat, Gujarat crafting quiet residences, workspaces, and sanctuaries with curated visual galleries.',
     metrics: ['Architecture Portfolio', 'Live Site'],
@@ -41,7 +41,7 @@ export const SHOWCASE_ITEMS: ShowcaseItem[] = [
     title: 'The Hype Social — Digital Marketing Agency',
     previewUrl: 'thehypesocial.com',
     liveUrl: 'https://thehypesocial.com/',
-    previewImage: '/previews/hype-social.png',
+    previewImage: '/previews/hype-social.png?v=2',
     description:
       'Creative and performance digital marketing agency in Surat, Gujarat offering social media management, Reels content, Meta Ads, branding & SEO.',
     metrics: ['Agency Website', 'Live Site'],
@@ -56,11 +56,11 @@ export const SHOWCASE_ITEMS: ShowcaseItem[] = [
     title: 'GYM OS — Gym Management SaaS',
     previewUrl: 'thegymsaas.vercel.app',
     liveUrl: 'https://thegymsaas.vercel.app/',
-    previewImage: '/previews/gym-os.png',
+    previewImage: '/previews/gym-os.png?v=2',
     description:
-      'Your Gym. Your Business. Under Control. Complete fitness club SaaS for managing memberships, renewals, trainer schedules, and daily operations.',
+      'Run your gym in one place. Complete fitness club SaaS for managing members & plans, daily QR check-ins, and INR billing receipts from a clean front desk.',
     metrics: ['SaaS Platform', 'Live App'],
-    features: ['Member Plans', 'Renewal Tracking', 'Operations Dashboard'],
+    features: ['Members & Plans', 'Daily QR Check-ins', 'INR PDF Receipts'],
   },
   {
     id: 'cafesync',
@@ -71,10 +71,10 @@ export const SHOWCASE_ITEMS: ShowcaseItem[] = [
     title: 'CafeSync — Management & POS Suite',
     previewUrl: 'cafe-manager-saas.vercel.app',
     liveUrl: 'https://cafe-manager-saas.vercel.app/',
-    previewImage: '/previews/cafesync.png',
+    previewImage: '/previews/cafesync.png?v=2',
     description:
-      'Enterprise Indian cafe management, GST invoicing, Kitchen Display System (KDS), and Point of Sale system built for fast table & order turnover.',
+      'Simple POS & kitchen billing built for everyday cafes—manage floor tables, split orders between coffee bar & kitchen, and print GST receipts.',
     metrics: ['SaaS & POS', 'Live App'],
-    features: ['GST Invoicing', 'Kitchen Display (KDS)', 'Point of Sale'],
+    features: ['Floor Table POS', 'Bar & Kitchen KOTs', 'Thermal GST Bills'],
   },
 ];

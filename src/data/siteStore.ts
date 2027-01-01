@@ -101,7 +101,20 @@ function normalizeSiteContent(raw: unknown): SiteContentState {
 
   const showcaseItems =
     Array.isArray(data.showcaseItems)
-      ? data.showcaseItems
+      ? data.showcaseItems.map((item) => {
+          const updated: ShowcaseItem = { ...item };
+          if (
+            updated.id === 'sattva' &&
+            updated.liveUrl === 'https://sattvadesignstudio.vercel.app/'
+          ) {
+            updated.liveUrl = 'https://www.sattvadesignstudio.com/';
+            updated.previewUrl = 'www.sattvadesignstudio.com';
+          }
+          if (/^\/previews\/(sattva|hype-social|gym-os|cafesync)\.png$/.test(updated.previewImage)) {
+            updated.previewImage = `${updated.previewImage}?v=2`;
+          }
+          return updated;
+        })
       : defaults.showcaseItems;
 
   const categories =
