@@ -46,6 +46,7 @@ export function ProjectForm({
   }
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [brief, setBrief] = useState('');
+  const [honeypot, setHoneypot] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
@@ -72,6 +73,10 @@ export function ProjectForm({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (honeypot.trim().length > 0) {
+      setSubmitted(true);
+      return;
+    }
     setSubmitting(true);
     setError(null);
 
@@ -91,6 +96,7 @@ export function ProjectForm({
           _subject: `New 4 TECH Enquiry: ${category} — ${name}`,
           _replyto: email,
           _template: 'table',
+          _honey: honeypot,
           _captcha: 'false',
         }),
       });
@@ -132,6 +138,7 @@ export function ProjectForm({
     setEmail('');
     setCompany('');
     setBrief('');
+    setHoneypot('');
     onSuccessAction?.();
   };
 
@@ -165,6 +172,16 @@ export function ProjectForm({
 
   return (
     <form onSubmit={handleSubmit} className={compact ? 'space-y-3' : 'space-y-4'}>
+      <input
+        type="text"
+        name="_honey"
+        value={honeypot}
+        onChange={(e) => setHoneypot(e.target.value)}
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        className="hidden"
+      />
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label

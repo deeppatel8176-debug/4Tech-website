@@ -54,7 +54,7 @@ function isAdminLocation(): boolean {
   if (typeof window === 'undefined') return false;
   const normalizedPath = window.location.pathname.replace(/\/+$/, '');
   const normalizedHash = window.location.hash.toLowerCase();
-  return normalizedPath === '/admin' || normalizedHash.startsWith('#/admin');
+  return normalizedPath === '/system-access' || normalizedHash.startsWith('#/system-access');
 }
 
 const PRELAUNCH_CHECKLIST = [

@@ -39,15 +39,38 @@ export function AdminLogin({
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [failedAttempts, setFailedAttempts] = useState(0);
+  const [lockoutUntil, setLockoutUntil] = useState<number>(0);
+
+  const MAX_ATTEMPTS = 5;
+  const LOCKOUT_MS = 30_000;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const now = Date.now();
+    if (lockoutUntil > now) {
+      const secondsLeft = Math.ceil((lockoutUntil - now) / 1000);
+      setError(`Too many failed attempts. Try again in ${secondsLeft}s.`);
+      return;
+    }
+
     const result = authenticateAdmin(email, password, users);
     if (result.ok) {
       setError(null);
+      setFailedAttempts(0);
+      setLockoutUntil(0);
       onAuthenticated(result.user);
       return;
     }
+
+    const nextAttempts = failedAttempts + 1;
+    if (nextAttempts >= MAX_ATTEMPTS) {
+      setFailedAttempts(0);
+      setLockoutUntil(now + LOCKOUT_MS);
+      setError('Too many failed attempts. Sign in locked for 30 seconds.');
+      return;
+    }
+    setFailedAttempts(nextAttempts);
     setError(
       result.reason === 'suspended'
         ? 'This account is suspended. Contact the Super Admin.'

@@ -185,30 +185,33 @@ export function authenticateAdmin(
   return { ok: false, reason: 'invalid' };
 }
 
+const VALID_ROLES: AdminUserRole[] = ['Super Admin', 'Editor', 'Viewer'];
+
 export function getAdminSession(): AdminSessionUser | null {
   if (typeof window === 'undefined') return null;
   try {
     const raw = sessionStorage.getItem(ADMIN_SESSION_KEY);
     if (!raw) return null;
-    if (raw === 'authenticated') {
-      return {
-        id: 'usr-primary-admin',
-        name: '4 TECH Owner',
-        email: PRIMARY_ADMIN_EMAIL,
-        role: 'Super Admin',
-      };
-    }
     const parsed = JSON.parse(raw) as Partial<AdminSessionUser>;
-    if (parsed.email && parsed.role) {
+    if (
+      typeof parsed.id === 'string' &&
+      parsed.id.trim().length > 0 &&
+      typeof parsed.email === 'string' &&
+      parsed.email.includes('@') &&
+      typeof parsed.role === 'string' &&
+      VALID_ROLES.includes(parsed.role as AdminUserRole)
+    ) {
       return {
-        id: parsed.id ?? 'usr-primary-admin',
-        name: parsed.name ?? 'Admin',
+        id: parsed.id,
+        name: typeof parsed.name === 'string' && parsed.name.trim() ? parsed.name : 'Admin',
         email: parsed.email,
-        role: parsed.role,
+        role: parsed.role as AdminUserRole,
       };
     }
+    sessionStorage.removeItem(ADMIN_SESSION_KEY);
     return null;
   } catch {
+    sessionStorage.removeItem(ADMIN_SESSION_KEY);
     return null;
   }
 }

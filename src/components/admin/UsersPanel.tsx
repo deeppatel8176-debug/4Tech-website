@@ -104,8 +104,8 @@ export function UsersPanel({
     }
 
     if (creating) {
-      if (password.length < 6) {
-        setFormError('Password must be at least 6 characters.');
+      if (password.length < 8) {
+        setFormError('Password must be at least 8 characters.');
         return;
       }
       onAddUser({
@@ -132,8 +132,8 @@ export function UsersPanel({
         status: target?.isPrimary ? 'Active' : status,
       };
       if (password.length > 0) {
-        if (password.length < 6) {
-          setFormError('New password must be at least 6 characters.');
+        if (password.length < 8) {
+          setFormError('New password must be at least 8 characters.');
           return;
         }
         patch.passwordHash = sha256Hex(password);
@@ -171,7 +171,7 @@ export function UsersPanel({
         <div>
           <h2 className="font-display text-2xl font-bold">User Management</h2>
           <p className="text-sm text-neutral-600 dark:text-neutral-400">
-            Manage admin and team accounts ({activeCount} active, {suspendedCount} suspended). Active accounts can sign in at /admin.
+            Manage admin and team accounts ({activeCount} active, {suspendedCount} suspended). Active accounts can sign in at /system-access.
           </p>
         </div>
 
@@ -275,7 +275,7 @@ export function UsersPanel({
             <label className="block sm:col-span-2">
               <span className={labelClass}>
                 {creating
-                  ? 'Password * (min 6 chars)'
+                  ? 'Password * (min 8 chars)'
                   : 'Reset Password (leave blank to keep current)'}
               </span>
               <input
