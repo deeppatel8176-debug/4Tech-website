@@ -95,7 +95,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   heroSubtitle:
     '4 TECH builds high-converting websites, mobile apps, and SaaS platforms—paired with Hype Social marketing (Instagram, SEO & ads) and creative video, Reels & branding under one roof.',
   promiseText:
-    'Clean engineering, growth marketing, sharp creative, and 100% ownership—built to turn attention into paying customers.',
+    'Clean engineering, growth marketing, and sharp creative—built to convert visitors into customers.',
   enquiryEmail: '4techsupport.222@gmail.com',
   footerTagline: 'Tech • Marketing (Hype Social) • Creative',
 };
@@ -190,11 +190,20 @@ export async function fetchPublicSiteContent(): Promise<PublicSiteContent> {
       .order('sort_order', { ascending: true }),
   ]);
 
+  const rawPromise = settingsRes.data?.promise_text ?? '';
+  const cleanedPromise = rawPromise
+    ? rawPromise
+        .replace(/,\s*and\s+100%\s+ownership/gi, '')
+        .replace(/\b100%\s+ownership\s*,?\s*/gi, '')
+        .replace(/\bpaying\s+/gi, '')
+        .trim()
+    : defaults.settings.promiseText;
+
   const settings: SiteSettings = settingsRes.data
     ? {
         heroBadge: settingsRes.data.hero_badge,
         heroSubtitle: settingsRes.data.hero_subtitle,
-        promiseText: settingsRes.data.promise_text,
+        promiseText: cleanedPromise || defaults.settings.promiseText,
         enquiryEmail: settingsRes.data.enquiry_email,
         footerTagline: settingsRes.data.footer_tagline,
       }

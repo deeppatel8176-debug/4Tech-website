@@ -272,9 +272,9 @@ export function resolveCategoryBlueprint(
 export const OWNERSHIP_PROTOCOLS = [
   {
     code: '01',
-    title: '100% Client Ownership',
+    title: 'Dedicated Quality & Trust',
     description:
-      'Every website, mobile app, SaaS platform, ad account, and creative asset belongs completely to your business—with zero agency lock-in.',
+      'Every website, mobile app, campaign, and creative deliverable is crafted carefully around your brand goals with clear communication.',
   },
   {
     code: '02',

@@ -84,7 +84,7 @@ const PRELAUNCH_CHECKLIST = [
   'Full SEO Meta Tags & OpenGraph',
   'Search Engine Indexing Ready',
   'End-to-End Form & QA Testing',
-  '100% Source Code & Asset Ownership',
+  'Post-Launch Support & Handover',
 ];
 
 export function App() {
@@ -311,7 +311,7 @@ export function App() {
                     100%
                   </div>
                   <div className="font-mono text-[11px] font-semibold uppercase text-neutral-600 dark:text-neutral-400">
-                    Client Asset Ownership
+                    Custom Built
                   </div>
                 </div>
                 <div>
@@ -714,7 +714,7 @@ export function App() {
                     </span>
                   </div>
                   <h2 className="font-display text-3xl font-bold tracking-tight text-neutral-950 dark:text-white sm:text-4xl">
-                    Built to Scale. Owned 100% By You.
+                    Built to Scale. Powered By One Team.
                   </h2>
                 </div>
                 <p className="max-w-xl text-sm leading-relaxed text-neutral-600 dark:text-neutral-400 sm:text-base">
@@ -883,10 +883,10 @@ export function App() {
                     <Code2 className="mt-0.5 h-5 w-5 shrink-0 text-[#1638FF] dark:text-[#7C93FF]" />
                     <div>
                       <div className="font-display text-sm font-bold text-neutral-950 dark:text-white">
-                        100% Ownership &amp; One Team
+                        One Team. Clear Execution.
                       </div>
                       <div className="text-xs text-neutral-600 dark:text-neutral-400">
-                        Clean code, sharp creative, and full ownership of every digital asset from day one.
+                        Clean code, growth marketing, and sharp creative delivered together from day one.
                       </div>
                     </div>
                   </div>
