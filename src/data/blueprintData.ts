@@ -35,6 +35,93 @@ export interface CategoryBlueprint {
   timeline: string;
 }
 
+export type ServiceCategoryTab = 'tech' | 'marketing' | 'creative';
+
+export interface ExtraServiceCard {
+  id: string;
+  code: string;
+  iconKey:
+    | 'instagram'
+    | 'search'
+    | 'megaphone'
+    | 'clapperboard'
+    | 'film'
+    | 'palette'
+    | 'sparkles';
+  title: string;
+  badge: string;
+  description: string;
+}
+
+export const MARKETING_SERVICE_CARDS: ExtraServiceCard[] = [
+  {
+    id: 'mkt-instagram',
+    code: '01',
+    iconKey: 'instagram',
+    title: 'Instagram Growth',
+    badge: 'Hype Social',
+    description:
+      'Profile optimization, content strategy, and consistent posting to grow your reach and build real audience trust.',
+  },
+  {
+    id: 'mkt-seo-ads',
+    code: '02',
+    iconKey: 'search',
+    title: 'SEO & Paid Ads',
+    badge: 'Hype Social',
+    description:
+      'Search ranking optimization and targeted ad campaigns designed to bring qualified traffic and steady leads.',
+  },
+  {
+    id: 'mkt-social-media',
+    code: '03',
+    iconKey: 'megaphone',
+    title: 'Social Media Management',
+    badge: 'Hype Social',
+    description:
+      'End-to-end social calendar planning, captions, and monthly performance reporting under one clear workflow.',
+  },
+];
+
+export const CREATIVE_SERVICE_CARDS: ExtraServiceCard[] = [
+  {
+    id: 'crt-video-editing',
+    code: '01',
+    iconKey: 'clapperboard',
+    title: 'Video Editing',
+    badge: 'Creative',
+    description:
+      'Clean, high-retention edits with pacing, sound design, and motion graphics for YouTube, promos, and brand films.',
+  },
+  {
+    id: 'crt-reels',
+    code: '02',
+    iconKey: 'film',
+    title: 'Reels & Short-Form',
+    badge: 'Creative',
+    description:
+      'Scroll-stopping Instagram Reels and Shorts crafted with sharp hooks, dynamic captions, and trending transitions.',
+  },
+  {
+    id: 'crt-graphic-design',
+    code: '03',
+    iconKey: 'palette',
+    title: 'Graphic Design',
+    badge: 'Creative',
+    description:
+      'Social media posts, ad creatives, thumbnails, and pitch decks tailored to match your brand look and feel.',
+  },
+  {
+    id: 'crt-branding',
+    code: '04',
+    iconKey: 'sparkles',
+    title: 'Brand Identity',
+    badge: 'Creative',
+    description:
+      'Cohesive logos, color systems, and typography guidelines that make your business instantly recognizable.',
+  },
+];
+
 export const DEFAULT_SERVICE_CARDS: ServiceItem[] = [
   {
     id: 'track-showcase',

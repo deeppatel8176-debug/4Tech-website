@@ -1,19 +1,26 @@
-import { useState, useCallback, useEffect, lazy, Suspense } from 'react';
+import { useState, useCallback, useEffect, useRef, lazy, Suspense } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
   Calendar,
+  Camera,
   CheckCircle2,
+  Clapperboard,
   Code2,
   Cpu,
+  Film,
   Globe,
   KeyRound,
   Layers,
   Mail,
+  Megaphone,
+  Palette,
   Rocket,
+  Search,
   ShieldCheck,
   ShoppingBag,
   Smartphone,
+  Sparkles,
   Terminal,
 } from 'lucide-react';
 import { Navbar } from './components/Navbar';
@@ -25,8 +32,12 @@ import { Preloader } from './components/Preloader';
 import { ScrollProgressBar } from './components/ScrollProgressBar';
 import { ScrollReveal } from './components/ScrollReveal';
 import {
+  CREATIVE_SERVICE_CARDS,
+  MARKETING_SERVICE_CARDS,
   OWNERSHIP_PROTOCOLS,
   resolveCategoryBlueprint,
+  type ExtraServiceCard,
+  type ServiceCategoryTab,
   type ServiceIconKey,
 } from './data/blueprintData';
 import {
@@ -46,6 +57,16 @@ const SERVICE_ICON_MAP: Record<ServiceIconKey, typeof Globe> = {
   calendar: Calendar,
   code: Code2,
   rocket: Rocket,
+};
+
+const EXTRA_SERVICE_ICON_MAP: Record<ExtraServiceCard['iconKey'], typeof Globe> = {
+  instagram: Camera,
+  search: Search,
+  megaphone: Megaphone,
+  clapperboard: Clapperboard,
+  film: Film,
+  palette: Palette,
+  sparkles: Sparkles,
 };
 
 const CURRENT_YEAR = new Date().getFullYear();
@@ -71,6 +92,58 @@ export function App() {
   const [loading, setLoading] = useState(() => !isAdminLocation());
   const [modalOpen, setModalOpen] = useState(false);
   const [modalCategory, setModalCategory] = useState<string | undefined>(undefined);
+  const [serviceTab, setServiceTab] = useState<ServiceCategoryTab | null>(null);
+  const [servicePanelOpen, setServicePanelOpen] = useState(false);
+  const closeServiceTimerRef = useRef<number | null>(null);
+  const openServiceRafRef = useRef<number | null>(null);
+
+  const clearServiceTimers = useCallback(() => {
+    if (closeServiceTimerRef.current !== null) {
+      window.clearTimeout(closeServiceTimerRef.current);
+      closeServiceTimerRef.current = null;
+    }
+    if (openServiceRafRef.current !== null) {
+      window.cancelAnimationFrame(openServiceRafRef.current);
+      openServiceRafRef.current = null;
+    }
+  }, []);
+
+  const handleCloseServiceTab = useCallback(() => {
+    if (!serviceTab) return;
+    clearServiceTimers();
+    setServicePanelOpen(false);
+    closeServiceTimerRef.current = window.setTimeout(() => {
+      setServiceTab(null);
+      closeServiceTimerRef.current = null;
+    }, 620);
+  }, [serviceTab, clearServiceTimers]);
+
+  const handleSelectServiceTab = useCallback(
+    (tabId: ServiceCategoryTab) => {
+      clearServiceTimers();
+      if (serviceTab === tabId && servicePanelOpen) {
+        handleCloseServiceTab();
+        return;
+      }
+      if (serviceTab === null) {
+        setServiceTab(tabId);
+        openServiceRafRef.current = window.requestAnimationFrame(() => {
+          openServiceRafRef.current = window.requestAnimationFrame(() => {
+            setServicePanelOpen(true);
+            openServiceRafRef.current = null;
+          });
+        });
+        return;
+      }
+      setServiceTab(tabId);
+      setServicePanelOpen(true);
+    },
+    [serviceTab, servicePanelOpen, clearServiceTimers, handleCloseServiceTab]
+  );
+
+  useEffect(() => {
+    return clearServiceTimers;
+  }, [clearServiceTimers]);
   const [contactSelection, setContactSelection] = useState<{
     category?: string;
     seq: number;
@@ -317,6 +390,10 @@ export function App() {
             <span>E-COMMERCE STORES</span>
             <span>•</span>
             <span>BOOKING PORTALS</span>
+            <span>•</span>
+            <span>MARKETING (HYPE SOCIAL)</span>
+            <span>•</span>
+            <span>VIDEO &amp; BRANDING</span>
           </div>
         </div>
 
@@ -344,47 +421,275 @@ export function App() {
               </div>
             </ScrollReveal>
 
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {visibleServices.map((service, idx) => {
-                const Icon = SERVICE_ICON_MAP[service.iconKey] ?? Globe;
+            {/* Large Category Boxes: Tech / Marketing / Creative */}
+            <div
+              role="tablist"
+              aria-label="Service categories"
+              className="grid gap-6 md:grid-cols-3"
+            >
+              {(
+                [
+                  {
+                    id: 'tech',
+                    code: '01',
+                    label: 'Tech',
+                    sublabel: '4 TECH',
+                    summary:
+                      'Websites, mobile apps, SaaS platforms, CMS, e-commerce, and booking systems.',
+                    count: visibleServices.length,
+                    icon: Code2,
+                  },
+                  {
+                    id: 'marketing',
+                    code: '02',
+                    label: 'Marketing',
+                    sublabel: 'Hype Social',
+                    summary:
+                      'Instagram growth, SEO, paid ads, and social media management.',
+                    count: MARKETING_SERVICE_CARDS.length,
+                    icon: Megaphone,
+                  },
+                  {
+                    id: 'creative',
+                    code: '03',
+                    label: 'Creative',
+                    sublabel: 'Studio',
+                    summary:
+                      'Video editing, Reels, graphic design, and brand identity.',
+                    count: CREATIVE_SERVICE_CARDS.length,
+                    icon: Clapperboard,
+                  },
+                ] as const
+              ).map((box, idx) => {
+                const BoxIcon = box.icon;
+                const active = serviceTab === box.id && servicePanelOpen;
                 return (
-                  <ScrollReveal key={service.id} delayMs={idx * 55}>
-                    <div className="group shadow-4tech shadow-4tech-hover relative flex h-full flex-col justify-between rounded-2xl border-2 border-neutral-950 bg-white p-6 dark:border-neutral-700 dark:bg-[#111520]">
+                  <ScrollReveal key={box.id} delayMs={idx * 60}>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => handleSelectServiceTab(box.id)}
+                      className={`group flex h-full w-full cursor-pointer flex-col justify-between rounded-2xl border-2 border-neutral-950 p-6 text-left transition-all sm:p-8 ${
+                        active
+                          ? 'bg-[#1638FF] text-white shadow-[-5px_5px_0px_#0a0a0a] dark:border-white/80 dark:shadow-[-5px_5px_0px_#ffffff]'
+                          : 'shadow-4tech shadow-4tech-hover bg-white text-neutral-950 dark:border-neutral-700 dark:bg-[#111520] dark:text-white'
+                      }`}
+                    >
                       <div>
-                        <div className="mb-5 flex items-center justify-between">
-                          <div className="flex h-12 w-12 items-center justify-center rounded-xl border-2 border-neutral-950 bg-[#EEF2FF] text-[#1638FF] dark:border-neutral-700 dark:bg-[#1638FF]/20 dark:text-[#7C93FF]">
-                            <Icon className="h-6 w-6" />
+                        <div className="mb-6 flex items-center justify-between">
+                          <div
+                            className={`flex h-14 w-14 items-center justify-center rounded-xl border-2 ${
+                              active
+                                ? 'border-white/40 bg-white/15 text-white'
+                                : 'border-neutral-950 bg-[#EEF2FF] text-[#1638FF] dark:border-neutral-700 dark:bg-[#1638FF]/20 dark:text-[#7C93FF]'
+                            }`}
+                          >
+                            <BoxIcon className="h-7 w-7" />
                           </div>
-                          <span className="rounded-md border border-neutral-950 bg-neutral-100 px-2.5 py-1 font-mono text-xs font-bold text-neutral-900 dark:border-neutral-700 dark:bg-[#090B10] dark:text-neutral-200">
-                            {service.timeline}
+                          <span
+                            className={`rounded-md border px-2.5 py-1 font-mono text-xs font-bold uppercase ${
+                              active
+                                ? 'border-white/40 bg-white/15 text-white'
+                                : 'border-neutral-950 bg-neutral-100 text-neutral-900 dark:border-neutral-700 dark:bg-[#090B10] dark:text-neutral-200'
+                            }`}
+                          >
+                            {box.sublabel}
                           </span>
                         </div>
-                        <div className="mb-1 font-mono text-xs font-bold text-[#1638FF] dark:text-[#7C93FF]">
-                          TRACK {service.code}
+
+                        <div
+                          className={`mb-1 font-mono text-xs font-bold uppercase tracking-wider ${
+                            active
+                              ? 'text-white/80'
+                              : 'text-[#1638FF] dark:text-[#7C93FF]'
+                          }`}
+                        >
+                          CATEGORY {box.code}
                         </div>
-                        <h3 className="font-display text-xl font-bold text-neutral-950 dark:text-white">
-                          {service.title}
+                        <h3 className="font-display text-2xl font-bold sm:text-3xl">
+                          {box.label}
                         </h3>
-                        <p className="mt-2.5 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
-                          {service.description}
+                        <p
+                          className={`mt-2.5 text-sm leading-relaxed ${
+                            active
+                              ? 'text-white/90'
+                              : 'text-neutral-600 dark:text-neutral-400'
+                          }`}
+                        >
+                          {box.summary}
                         </p>
                       </div>
 
-                      <div className="mt-6 border-t border-neutral-200 pt-4 dark:border-neutral-800">
-                        <button
-                          type="button"
-                          onClick={() => openQuote(service.categoryId)}
-                          className="inline-flex cursor-pointer items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider text-neutral-950 group-hover:text-[#1638FF] hover:text-[#1638FF] after:absolute after:inset-0 after:rounded-2xl dark:text-neutral-200 dark:group-hover:text-[#7C93FF] dark:hover:text-[#7C93FF]"
-                        >
-                          Scope This Track
-                          <ArrowRight className="h-3.5 w-3.5" />
-                        </button>
+                      <div
+                        className={`mt-6 flex items-center justify-between border-t pt-4 font-mono text-xs font-bold uppercase tracking-wider ${
+                          active
+                            ? 'border-white/25 text-white'
+                            : 'border-neutral-200 text-neutral-950 group-hover:text-[#1638FF] dark:border-neutral-800 dark:text-neutral-200 dark:group-hover:text-[#7C93FF]'
+                        }`}
+                      >
+                        <span>{box.count} Services</span>
+                        <span className="inline-flex items-center gap-1">
+                          {active ? 'Hide Details' : 'View Services'}
+                          <ArrowRight
+                            className={`h-4 w-4 transition-transform ${
+                              active ? 'rotate-90' : 'group-hover:translate-x-0.5'
+                            }`}
+                          />
+                        </span>
                       </div>
-                    </div>
+                    </button>
                   </ScrollReveal>
                 );
               })}
             </div>
+
+            {serviceTab !== null && (
+              <div
+                data-open={servicePanelOpen ? 'true' : 'false'}
+                className="service-panel-shell"
+              >
+                <div className="service-panel-inner">
+                  <div
+                    key={serviceTab}
+                    className="service-panel-card rounded-2xl border-2 border-neutral-950 bg-[#F7F9FF] p-5 dark:border-neutral-700 dark:bg-[#0D111A] sm:p-7"
+                  >
+                <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b-2 border-neutral-950 pb-4 dark:border-neutral-800">
+                  <div>
+                    <div className="font-mono text-xs font-bold uppercase tracking-wider text-[#1638FF] dark:text-[#7C93FF]">
+                      // {serviceTab.toUpperCase()} SERVICES
+                    </div>
+                    <h3 className="font-display text-2xl font-bold text-neutral-950 dark:text-white">
+                      {serviceTab === 'tech'
+                        ? 'Tech Engineering Tracks'
+                        : serviceTab === 'marketing'
+                        ? 'Marketing Services (Hype Social)'
+                        : 'Creative Studio Services'}
+                    </h3>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    {serviceTab === 'marketing' && (
+                      <a
+                        href="https://thehypesocial.com/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-lg border-2 border-neutral-950 bg-[#1638FF] px-3 py-1.5 font-mono text-xs font-bold uppercase text-white hover:opacity-90 dark:border-white/70"
+                      >
+                        Visit Hype Social
+                        <ArrowUpRight className="h-3.5 w-3.5" />
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleCloseServiceTab}
+                      className="cursor-pointer rounded-lg border-2 border-neutral-950 bg-white px-3 py-1.5 font-mono text-xs font-bold uppercase text-neutral-950 transition-colors hover:bg-neutral-100 dark:border-neutral-700 dark:bg-[#111520] dark:text-white dark:hover:bg-neutral-800"
+                    >
+                      Close
+                    </button>
+                  </div>
+                </div>
+
+                {serviceTab === 'tech' && (
+                  <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                    {visibleServices.map((service) => {
+                      const Icon = SERVICE_ICON_MAP[service.iconKey] ?? Globe;
+                      return (
+                        <div
+                          key={service.id}
+                          className="group shadow-4tech shadow-4tech-hover relative flex h-full flex-col justify-between rounded-2xl border-2 border-neutral-950 bg-white p-6 dark:border-neutral-700 dark:bg-[#111520]"
+                        >
+                          <div>
+                            <div className="mb-5 flex items-center justify-between">
+                              <div className="flex h-12 w-12 items-center justify-center rounded-xl border-2 border-neutral-950 bg-[#EEF2FF] text-[#1638FF] dark:border-neutral-700 dark:bg-[#1638FF]/20 dark:text-[#7C93FF]">
+                                <Icon className="h-6 w-6" />
+                              </div>
+                              <span className="rounded-md border border-neutral-950 bg-neutral-100 px-2.5 py-1 font-mono text-xs font-bold text-neutral-900 dark:border-neutral-700 dark:bg-[#090B10] dark:text-neutral-200">
+                                {service.timeline}
+                              </span>
+                            </div>
+                            <div className="mb-1 font-mono text-xs font-bold text-[#1638FF] dark:text-[#7C93FF]">
+                              TRACK {service.code}
+                            </div>
+                            <h4 className="font-display text-xl font-bold text-neutral-950 dark:text-white">
+                              {service.title}
+                            </h4>
+                            <p className="mt-2.5 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
+                              {service.description}
+                            </p>
+                          </div>
+
+                          <div className="mt-6 border-t border-neutral-200 pt-4 dark:border-neutral-800">
+                            <button
+                              type="button"
+                              onClick={() => openQuote(service.categoryId)}
+                              className="inline-flex cursor-pointer items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider text-neutral-950 group-hover:text-[#1638FF] hover:text-[#1638FF] after:absolute after:inset-0 after:rounded-2xl dark:text-neutral-200 dark:group-hover:text-[#7C93FF] dark:hover:text-[#7C93FF]"
+                            >
+                              Scope This Track
+                              <ArrowRight className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {serviceTab !== 'tech' && (
+                  <div
+                    className={`grid gap-6 md:grid-cols-2 ${
+                      serviceTab === 'marketing' ? 'lg:grid-cols-3' : 'lg:grid-cols-4'
+                    }`}
+                  >
+                    {(serviceTab === 'marketing'
+                      ? MARKETING_SERVICE_CARDS
+                      : CREATIVE_SERVICE_CARDS
+                    ).map((card) => {
+                      const Icon = EXTRA_SERVICE_ICON_MAP[card.iconKey] ?? Sparkles;
+                      return (
+                        <div
+                          key={card.id}
+                          className="group shadow-4tech shadow-4tech-hover relative flex h-full flex-col justify-between rounded-2xl border-2 border-neutral-950 bg-white p-6 dark:border-neutral-700 dark:bg-[#111520]"
+                        >
+                          <div>
+                            <div className="mb-5 flex items-center justify-between">
+                              <div className="flex h-12 w-12 items-center justify-center rounded-xl border-2 border-neutral-950 bg-[#EEF2FF] text-[#1638FF] dark:border-neutral-700 dark:bg-[#1638FF]/20 dark:text-[#7C93FF]">
+                                <Icon className="h-6 w-6" />
+                              </div>
+                              <span className="rounded-md border border-neutral-950 bg-neutral-100 px-2.5 py-1 font-mono text-xs font-bold text-neutral-900 dark:border-neutral-700 dark:bg-[#090B10] dark:text-neutral-200">
+                                {card.badge}
+                              </span>
+                            </div>
+                            <div className="mb-1 font-mono text-xs font-bold text-[#1638FF] dark:text-[#7C93FF]">
+                              {serviceTab === 'marketing' ? 'MARKETING' : 'CREATIVE'} {card.code}
+                            </div>
+                            <h4 className="font-display text-xl font-bold text-neutral-950 dark:text-white">
+                              {card.title}
+                            </h4>
+                            <p className="mt-2.5 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
+                              {card.description}
+                            </p>
+                          </div>
+
+                          <div className="mt-6 border-t border-neutral-200 pt-4 dark:border-neutral-800">
+                            <button
+                              type="button"
+                              onClick={() => openQuote()}
+                              className="inline-flex cursor-pointer items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider text-neutral-950 group-hover:text-[#1638FF] hover:text-[#1638FF] after:absolute after:inset-0 after:rounded-2xl dark:text-neutral-200 dark:group-hover:text-[#7C93FF] dark:hover:text-[#7C93FF]"
+                            >
+                              Enquire Now
+                              <ArrowRight className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </section>
 
