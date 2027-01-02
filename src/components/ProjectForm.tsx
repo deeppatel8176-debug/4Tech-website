@@ -80,6 +80,7 @@ export function ProjectForm({
     setSubmitting(true);
     setError(null);
 
+    let emailSent = false;
     try {
       const response = await fetch(`https://formsubmit.co/ajax/${enquiryEmail}`, {
         method: 'POST',
@@ -101,42 +102,40 @@ export function ProjectForm({
         }),
       });
 
-      if (!response.ok) {
-        throw new Error('Failed to send enquiry');
+      if (response.ok) {
+        const result = (await response.json().catch(() => null)) as
+          | { success?: boolean | string }
+          | null;
+        emailSent =
+          !result || result.success === true || result.success === 'true';
       }
-
-      try {
-        await recordProjectEnquiry({
-          name,
-          email,
-          company: company || 'Not specified',
-          category,
-          brief,
-          delivery: 'sent',
-        });
-      } catch {
-        // Non-blocking telemetry/storage fallback
-      }
-      setSubmitted(true);
     } catch {
-      try {
-        await recordProjectEnquiry({
-          name,
-          email,
-          company: company || 'Not specified',
-          category,
-          brief,
-          delivery: 'failed',
-        });
-      } catch {
-        // Non-blocking telemetry/storage fallback
-      }
+      emailSent = false;
+    }
+
+    let savedToDb = false;
+    try {
+      await recordProjectEnquiry({
+        name: name.trim(),
+        email: email.trim(),
+        company: company.trim() || 'Not specified',
+        category,
+        brief: brief.trim(),
+        delivery: emailSent ? 'sent' : 'failed',
+      });
+      savedToDb = true;
+    } catch (dbErr) {
+      console.error('Failed to save enquiry to Supabase:', dbErr);
+    }
+
+    if (savedToDb || emailSent) {
+      setSubmitted(true);
+    } else {
       setError(
         `Could not send automatically. Please email us directly at ${enquiryEmail}.`
       );
-    } finally {
-      setSubmitting(false);
     }
+    setSubmitting(false);
   };
 
   const handleReset = () => {

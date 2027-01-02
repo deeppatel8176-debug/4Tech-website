@@ -518,7 +518,7 @@ export async function recordTrafficAction(
 export async function recordProjectEnquiry(
   enquiry: Omit<ProjectEnquiry, 'id' | 'createdAt' | 'status'>
 ): Promise<void> {
-  await supabase.from('project_enquiries').insert({
+  const { error } = await supabase.from('project_enquiries').insert({
     name: enquiry.name,
     email: enquiry.email,
     company: enquiry.company,
@@ -528,7 +528,15 @@ export async function recordProjectEnquiry(
     delivery: enquiry.delivery,
   });
 
-  await recordTrafficAction('enquiry_submit', enquiry.category);
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  try {
+    await recordTrafficAction('enquiry_submit', enquiry.category);
+  } catch {
+    // Telemetry is non-fatal after enquiry is saved
+  }
 }
 
 // --- Admin Mutations ---
