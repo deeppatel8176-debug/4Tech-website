@@ -40,7 +40,7 @@ export function Logo({ showWordmark = true, size = 'md' }: LogoProps) {
             4 TECH
           </span>
           <span className="font-mono text-[9px] font-medium uppercase tracking-[0.14em] text-[#1638FF] dark:text-[#7C93FF] sm:text-[10px] sm:tracking-[0.2em]">
-            SOFTWARE STUDIO
+            DIGITAL AGENCY
           </span>
         </div>
       )}

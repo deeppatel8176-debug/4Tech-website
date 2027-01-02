@@ -335,7 +335,7 @@ export function ProjectForm({
           rows={compact ? 2 : 3}
           value={brief}
           onChange={(e) => setBrief(e.target.value)}
-          placeholder="Describe your website, mobile app, portfolio, or SaaS idea, target launch date, and key integrations..."
+          placeholder="Describe your website, mobile app, SaaS, marketing (Hype Social), or video/branding project and goals..."
           className={`${inputClass} py-2 ${compact ? 'resize-none overflow-hidden' : ''}`}
         />
       </div>

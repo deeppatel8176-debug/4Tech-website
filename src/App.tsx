@@ -269,9 +269,9 @@ export function App() {
               <h1 className="font-display text-3xl font-bold leading-[1.08] tracking-tight text-neutral-950 dark:text-white sm:text-5xl lg:text-6xl">
                 We Build{' '}
                 <span className="inline-block bg-[#1638FF] px-2 py-0.5 text-white sm:px-2.5">
-                  Websites, Mobile Apps
+                  Tech, Marketing
                 </span>{' '}
-                &amp; SaaS You Own 100%.
+                &amp; Creative Under One Roof.
               </h1>
 
               <p className="mt-6 max-w-2xl text-base leading-relaxed text-neutral-700 dark:text-neutral-300 sm:text-lg">
@@ -315,11 +315,11 @@ export function App() {
                   </div>
                 </div>
                 <div>
-                  <div className="font-display text-2xl font-bold text-neutral-950 dark:text-white sm:text-3xl">
-                    {visibleServices.length} Tracks
+                  <div className="whitespace-nowrap font-display text-2xl font-bold text-neutral-950 dark:text-white sm:text-3xl">
+                    3 Teams
                   </div>
                   <div className="font-mono text-[11px] font-semibold uppercase text-neutral-600 dark:text-neutral-400">
-                    Web, Mobile &amp; SaaS
+                    Tech, Marketing &amp; Creative
                   </div>
                 </div>
               </div>
@@ -341,10 +341,10 @@ export function App() {
                   </div>
                   <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     {[
-                      { label: 'Web & Brand', val: 'Custom Websites & Portfolios' },
-                      { label: 'Mobile Apps', val: 'iOS & Android Applications' },
-                      { label: 'SaaS & Portals', val: 'Custom Web Apps & Dashboards' },
-                      { label: 'Commerce', val: 'E-Commerce & Booking Systems' },
+                      { label: 'Tech & Web', val: 'Websites, Mobile Apps & SaaS' },
+                      { label: 'Marketing', val: 'Instagram, SEO & Ads (Hype Social)' },
+                      { label: 'Creative', val: 'Video Editing, Reels & Graphics' },
+                      { label: 'Brand & Store', val: 'Branding, E-Commerce & Portals' },
                     ].map((item) => (
                       <div
                         key={item.label}
@@ -408,15 +408,15 @@ export function App() {
                       01
                     </span>
                     <span className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-[#1638FF] dark:text-[#7C93FF]">
-                      // WHAT WE ENGINEER
+                      // WHAT WE DO
                     </span>
                   </div>
                   <h2 className="font-display text-3xl font-bold tracking-tight text-neutral-950 dark:text-white sm:text-4xl">
-                    Full-Spectrum Digital Product Engineering
+                    Tech, Marketing &amp; Creative Services
                   </h2>
                 </div>
                 <p className="max-w-xl text-sm leading-relaxed text-neutral-600 dark:text-neutral-400 sm:text-base">
-                  From rapid 5-day brand websites to multi-tenant SaaS platforms and native-feel mobile apps, every build follows our strict delivery architecture.
+                  From websites, mobile apps, and SaaS to Hype Social marketing, SEO, Reels, and branding—click any category below to explore all services.
                 </p>
               </div>
             </ScrollReveal>
@@ -718,7 +718,7 @@ export function App() {
                   </h2>
                 </div>
                 <p className="max-w-xl text-sm leading-relaxed text-neutral-600 dark:text-neutral-400 sm:text-base">
-                  We partner with startups, studios, and growing businesses to ship reliable digital products—with complete transparency, clean code, and zero vendor lock-in.
+                  We partner with startups, studios, and growing businesses across tech, marketing, and creative—with complete transparency, clean execution, and zero vendor lock-in.
                 </p>
               </div>
             </ScrollReveal>
@@ -872,10 +872,10 @@ export function App() {
                   </span>
                 </div>
                 <h2 className="font-display text-3xl font-bold tracking-tight text-neutral-950 dark:text-white sm:text-4xl">
-                  Ready to Ship Your Website, App, or SaaS?
+                  Ready to Grow With Tech, Marketing &amp; Creative?
                 </h2>
                 <p className="mt-4 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400 sm:text-base">
-                  Share your project goals and requirements. We&apos;ll review your vision and send back a clear project scope, timeline, and quote.
+                  Share your goals—website, app, SaaS, marketing, or video. We&apos;ll review your vision and send back a clear scope, timeline, and quote.
                 </p>
 
                 <div className="mt-8 space-y-4">
@@ -883,10 +883,10 @@ export function App() {
                     <Code2 className="mt-0.5 h-5 w-5 shrink-0 text-[#1638FF] dark:text-[#7C93FF]" />
                     <div>
                       <div className="font-display text-sm font-bold text-neutral-950 dark:text-white">
-                        100% Product Ownership
+                        100% Ownership &amp; One Team
                       </div>
                       <div className="text-xs text-neutral-600 dark:text-neutral-400">
-                        Clean, maintainable code and full ownership of your digital assets from day one.
+                        Clean code, sharp creative, and full ownership of every digital asset from day one.
                       </div>
                     </div>
                   </div>
@@ -894,7 +894,7 @@ export function App() {
                     <Mail className="mt-0.5 h-5 w-5 shrink-0 text-[#1638FF] dark:text-[#7C93FF]" />
                     <div>
                       <div className="font-display text-sm font-bold text-neutral-950 dark:text-white">
-                        Direct Engineering Response
+                        Direct Team Response
                       </div>
                       <div className="text-xs text-neutral-600 dark:text-neutral-400">
                         Replies from{' '}

@@ -274,19 +274,19 @@ export const OWNERSHIP_PROTOCOLS = [
     code: '01',
     title: '100% Client Ownership',
     description:
-      'Every website, mobile app, and SaaS platform we build belongs completely to your business—full source code, domain, and digital assets with zero agency lock-in.',
+      'Every website, mobile app, SaaS platform, ad account, and creative asset belongs completely to your business—with zero agency lock-in.',
   },
   {
     code: '02',
-    title: 'End-to-End Turnkey Delivery',
+    title: 'One Team. End-to-End.',
     description:
-      'From UI/UX design and full-stack engineering to App Store launch and SEO setup, we handle the complete build so you can stay focused on growing your business.',
+      'From web & app engineering to Hype Social marketing, SEO, video editing, Reels, and branding—everything ships from one coordinated team.',
   },
   {
     code: '03',
-    title: 'Built for Speed & Scale',
+    title: 'Built for Speed & Growth',
     description:
-      'Every product ships production-ready with SSL security, mobile-first responsiveness, fast global load times, and reliable post-launch support.',
+      'Every deliverable ships ready to convert—fast load times, mobile-first design, scroll-stopping content, and reliable ongoing support.',
   },
 ];
 

@@ -91,13 +91,13 @@ let sharedPublicChannel: ReturnType<typeof supabase.channel> | null = null;
 const publicContentListeners = new Set<(next: PublicSiteContent) => void>();
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
-  heroBadge: '// 4 TECH — DIGITAL PRODUCT STUDIO',
+  heroBadge: '// 4 TECH — TECH, MARKETING & CREATIVE AGENCY',
   heroSubtitle:
-    '4 TECH designs and engineers high-converting websites, cross-platform mobile applications, dynamic portfolios, e-commerce stores, and custom SaaS platforms—built to grow your brand and scale your revenue.',
+    '4 TECH builds high-converting websites, mobile apps, and SaaS platforms—paired with Hype Social marketing (Instagram, SEO & ads) and creative video, Reels & branding under one roof.',
   promiseText:
-    'Pixel-sharp design, clean engineering, and 100% ownership—built to convert visitors into paying customers.',
+    'Clean engineering, growth marketing, sharp creative, and 100% ownership—built to turn attention into paying customers.',
   enquiryEmail: '4techsupport.222@gmail.com',
-  footerTagline: 'Websites • Mobile Apps • SaaS • Portfolios',
+  footerTagline: 'Tech • Marketing (Hype Social) • Creative',
 };
 
 export function createDefaultTraffic(): TrafficState {
